@@ -1,0 +1,433 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 42;
+	objects = {
+
+/* Begin PBXAggregateTarget section */
+		F4476C1A093DDA87008998C4 /* all */ = {
+			isa = PBXAggregateTarget;
+			buildConfigurationList = F4476C2A093DDACE008998C4 /* Build configuration list for PBXAggregateTarget "all" */;
+			buildPhases = (
+			);
+			dependencies = (
+				F4476C20093DDA98008998C4 /* PBXTargetDependency */,
+			);
+			name = all;
+			productName = all;
+		};
+/* End PBXAggregateTarget section */
+
+/* Begin PBXBuildFile section */
+		508936DF1308707F00B982C2 /* AddSynthClass.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 508936DE1308707F00B982C2 /* AddSynthClass.cpp */; };
+		50AEFFAE1305995F0086CDBC /* dspModules.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50AEFFAD1305995F0086CDBC /* dspModules.cpp */; };
+		50E8FD46130B4E100049FEC5 /* ShimmerClass.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50E8FD45130B4E100049FEC5 /* ShimmerClass.cpp */; };
+		F447696D093DAE42008998C4 /* audioeffect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F4FF51C50929F9C100DDED7A /* audioeffect.cpp */; };
+		F447696E093DAE42008998C4 /* audioeffectx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F4FF51C70929F9C100DDED7A /* audioeffectx.cpp */; };
+		F447696F093DAE42008998C4 /* vstplugmain.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F4FF51C90929F9C100DDED7A /* vstplugmain.cpp */; };
+		F4476991093DAEA1008998C4 /* INFINUITAR.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F447698F093DAEA1008998C4 /* INFINUITAR.cpp */; };
+		F4476A76093DCD05008998C4 /* INFINUITARmain.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F4476A75093DCD05008998C4 /* INFINUITARmain.cpp */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F4476C1F093DDA98008998C4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 089C1669FE841209C02AAC07 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F4476969093DAE42008998C4;
+			remoteInfo = adelay;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		08EA7FFBFE8413EDC02AAC07 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = /System/Library/Frameworks/Carbon.framework; sourceTree = "<absolute>"; };
+		50426B2113231304001DD9AF /* def.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = def.h; sourceTree = "<group>"; };
+		50426B2213231304001DD9AF /* DynArray.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DynArray.h; sourceTree = "<group>"; };
+		50426B2313231304001DD9AF /* DynArray.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = DynArray.hpp; sourceTree = "<group>"; };
+		50426B2413231304001DD9AF /* FFTReal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTReal.h; sourceTree = "<group>"; };
+		50426B2513231304001DD9AF /* FFTReal.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FFTReal.hpp; sourceTree = "<group>"; };
+		50426B2613231304001DD9AF /* FFTRealFixLen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTRealFixLen.h; sourceTree = "<group>"; };
+		50426B2713231304001DD9AF /* FFTRealFixLen.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FFTRealFixLen.hpp; sourceTree = "<group>"; };
+		50426B2813231304001DD9AF /* FFTRealFixLenParam.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTRealFixLenParam.h; sourceTree = "<group>"; };
+		50426B2913231304001DD9AF /* FFTRealPassDirect.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTRealPassDirect.h; sourceTree = "<group>"; };
+		50426B2A13231304001DD9AF /* FFTRealPassDirect.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FFTRealPassDirect.hpp; sourceTree = "<group>"; };
+		50426B2B13231304001DD9AF /* FFTRealPassInverse.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTRealPassInverse.h; sourceTree = "<group>"; };
+		50426B2C13231304001DD9AF /* FFTRealPassInverse.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FFTRealPassInverse.hpp; sourceTree = "<group>"; };
+		50426B2D13231304001DD9AF /* FFTRealSelect.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTRealSelect.h; sourceTree = "<group>"; };
+		50426B2E13231304001DD9AF /* FFTRealSelect.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FFTRealSelect.hpp; sourceTree = "<group>"; };
+		50426B2F13231304001DD9AF /* FFTRealUseTrigo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FFTRealUseTrigo.h; sourceTree = "<group>"; };
+		50426B3013231304001DD9AF /* FFTRealUseTrigo.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FFTRealUseTrigo.hpp; sourceTree = "<group>"; };
+		50426B3113231304001DD9AF /* OscSinCos.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OscSinCos.h; sourceTree = "<group>"; };
+		50426B3213231304001DD9AF /* OscSinCos.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OscSinCos.hpp; sourceTree = "<group>"; };
+		50652D7412F734CC009DD5C0 /* INFINUITAR.vst */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = INFINUITAR.vst; sourceTree = BUILT_PRODUCTS_DIR; };
+		507B0051132314110045078B /* Array.h */ = {isa = PBXFileReference; explicitFileType = sourcecode.c.h; fileEncoding = 4; path = Array.h; sourceTree = "<group>"; };
+		507B006B1323156C0045078B /* Array.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Array.hpp; sourceTree = "<group>"; };
+		508936DD1308707F00B982C2 /* AddSynthClass.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AddSynthClass.h; sourceTree = "<group>"; };
+		508936DE1308707F00B982C2 /* AddSynthClass.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = AddSynthClass.cpp; sourceTree = "<group>"; };
+		50AEFFAC1305995F0086CDBC /* dspModules.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = dspModules.h; sourceTree = "<group>"; };
+		50AEFFAD1305995F0086CDBC /* dspModules.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = dspModules.cpp; sourceTree = "<group>"; };
+		50E8FD44130B4E100049FEC5 /* ShimmerClass.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ShimmerClass.h; sourceTree = "<group>"; };
+		50E8FD45130B4E100049FEC5 /* ShimmerClass.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ShimmerClass.cpp; sourceTree = "<group>"; };
+		F447698F093DAEA1008998C4 /* INFINUITAR.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.cpp; path = INFINUITAR.cpp; sourceTree = "<group>"; };
+		F4476990093DAEA1008998C4 /* INFINUITAR.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; path = INFINUITAR.h; sourceTree = "<group>"; };
+		F4476A75093DCD05008998C4 /* INFINUITARmain.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; path = INFINUITARmain.cpp; sourceTree = "<group>"; };
+		F4476AAC093DD4FB008998C4 /* aeffguieditor.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = aeffguieditor.cpp; path = ../../../../vstgui.sf/vstgui/aeffguieditor.cpp; sourceTree = SOURCE_ROOT; };
+		F4476AAD093DD4FB008998C4 /* vstcontrols.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = vstcontrols.cpp; path = ../../../../vstgui.sf/vstgui/vstcontrols.cpp; sourceTree = SOURCE_ROOT; };
+		F4476AAE093DD4FB008998C4 /* vstgui.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = vstgui.cpp; path = ../../../../vstgui.sf/vstgui/vstgui.cpp; sourceTree = SOURCE_ROOT; };
+		F4476B78093DD675008998C4 /* QuickTime.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuickTime.framework; path = /System/Library/Frameworks/QuickTime.framework; sourceTree = "<absolute>"; };
+		F4476B8B093DD81B008998C4 /* bmp00128.bmp */ = {isa = PBXFileReference; lastKnownFileType = image.bmp; name = bmp00128.bmp; path = ../adelay/editor/resources/bmp00128.bmp; sourceTree = SOURCE_ROOT; };
+		F4476B8C093DD81B008998C4 /* bmp00129.bmp */ = {isa = PBXFileReference; lastKnownFileType = image.bmp; name = bmp00129.bmp; path = ../adelay/editor/resources/bmp00129.bmp; sourceTree = SOURCE_ROOT; };
+		F4476B8D093DD81B008998C4 /* bmp00130.bmp */ = {isa = PBXFileReference; lastKnownFileType = image.bmp; name = bmp00130.bmp; path = ../adelay/editor/resources/bmp00130.bmp; sourceTree = SOURCE_ROOT; };
+		F4FF51C40929F9C100DDED7A /* aeffeditor.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = aeffeditor.h; path = ../../../source/vst2.x/aeffeditor.h; sourceTree = SOURCE_ROOT; };
+		F4FF51C50929F9C100DDED7A /* audioeffect.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = audioeffect.cpp; path = ../../../source/vst2.x/audioeffect.cpp; sourceTree = SOURCE_ROOT; };
+		F4FF51C60929F9C100DDED7A /* audioeffect.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = audioeffect.h; path = ../../../source/vst2.x/audioeffect.h; sourceTree = SOURCE_ROOT; };
+		F4FF51C70929F9C100DDED7A /* audioeffectx.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = audioeffectx.cpp; path = ../../../source/vst2.x/audioeffectx.cpp; sourceTree = SOURCE_ROOT; };
+		F4FF51C80929F9C100DDED7A /* audioeffectx.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = audioeffectx.h; path = ../../../source/vst2.x/audioeffectx.h; sourceTree = SOURCE_ROOT; };
+		F4FF51C90929F9C100DDED7A /* vstplugmain.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = vstplugmain.cpp; path = ../../../source/vst2.x/vstplugmain.cpp; sourceTree = SOURCE_ROOT; };
+		F4FF51CE0929F9D900DDED7A /* aeffect.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = aeffect.h; path = ../../../../pluginterfaces/vst2.x/aeffect.h; sourceTree = SOURCE_ROOT; };
+		F4FF51CF0929F9D900DDED7A /* aeffectx.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = aeffectx.h; path = ../../../../pluginterfaces/vst2.x/aeffectx.h; sourceTree = SOURCE_ROOT; };
+		F4FF51D00929F9D900DDED7A /* vstfxstore.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = vstfxstore.h; path = ../../../../pluginterfaces/vst2.x/vstfxstore.h; sourceTree = SOURCE_ROOT; };
+		F4FF51E50929FB0400DDED7A /* vst2.4Info.plist */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = text.plist.xml; path = vst2.4Info.plist; sourceTree = "<group>"; };
+		F4FF52F5092A312800DDED7A /* minihost-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "minihost-Info.plist"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F4476970093DAE42008998C4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		089C166AFE841209C02AAC07 /* vst 2.4 examples */ = {
+			isa = PBXGroup;
+			children = (
+				08FB77ADFE841716C02AAC07 /* Source */,
+				089C167CFE841241C02AAC07 /* Resources */,
+				089C1671FE841209C02AAC07 /* External Frameworks and Libraries */,
+				19C28FB4FE9D528D11CA2CBB /* Products */,
+				F4FF52F5092A312800DDED7A /* minihost-Info.plist */,
+			);
+			name = "vst 2.4 examples";
+			sourceTree = "<group>";
+		};
+		089C1671FE841209C02AAC07 /* External Frameworks and Libraries */ = {
+			isa = PBXGroup;
+			children = (
+				F4476B78093DD675008998C4 /* QuickTime.framework */,
+				08EA7FFBFE8413EDC02AAC07 /* Carbon.framework */,
+			);
+			name = "External Frameworks and Libraries";
+			sourceTree = "<group>";
+		};
+		089C167CFE841241C02AAC07 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F4FF51E50929FB0400DDED7A /* vst2.4Info.plist */,
+				F4476B8B093DD81B008998C4 /* bmp00128.bmp */,
+				F4476B8C093DD81B008998C4 /* bmp00129.bmp */,
+				F4476B8D093DD81B008998C4 /* bmp00130.bmp */,
+			);
+			name = Resources;
+			sourceTree = "<group>";
+		};
+		08FB77ADFE841716C02AAC07 /* Source */ = {
+			isa = PBXGroup;
+			children = (
+				F4476968093DAE36008998C4 /* INFINUITAR */,
+				F4FF51CD0929F9C400DDED7A /* vst sdk 2.4 */,
+				F4476AA3093DCFB0008998C4 /* vstgui */,
+			);
+			name = Source;
+			sourceTree = "<group>";
+		};
+		19C28FB4FE9D528D11CA2CBB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				50652D7412F734CC009DD5C0 /* INFINUITAR.vst */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5064B8581323125E0070A2A1 /* ffft */ = {
+			isa = PBXGroup;
+			children = (
+				507B0051132314110045078B /* Array.h */,
+				50426B2113231304001DD9AF /* def.h */,
+				50426B2213231304001DD9AF /* DynArray.h */,
+				50426B2313231304001DD9AF /* DynArray.hpp */,
+				507B006B1323156C0045078B /* Array.hpp */,
+				50426B2413231304001DD9AF /* FFTReal.h */,
+				50426B2513231304001DD9AF /* FFTReal.hpp */,
+				50426B2613231304001DD9AF /* FFTRealFixLen.h */,
+				50426B2713231304001DD9AF /* FFTRealFixLen.hpp */,
+				50426B2813231304001DD9AF /* FFTRealFixLenParam.h */,
+				50426B2913231304001DD9AF /* FFTRealPassDirect.h */,
+				50426B2A13231304001DD9AF /* FFTRealPassDirect.hpp */,
+				50426B2B13231304001DD9AF /* FFTRealPassInverse.h */,
+				50426B2C13231304001DD9AF /* FFTRealPassInverse.hpp */,
+				50426B2D13231304001DD9AF /* FFTRealSelect.h */,
+				50426B2E13231304001DD9AF /* FFTRealSelect.hpp */,
+				50426B2F13231304001DD9AF /* FFTRealUseTrigo.h */,
+				50426B3013231304001DD9AF /* FFTRealUseTrigo.hpp */,
+				50426B3113231304001DD9AF /* OscSinCos.h */,
+				50426B3213231304001DD9AF /* OscSinCos.hpp */,
+			);
+			path = ffft;
+			sourceTree = "<group>";
+		};
+		F4476968093DAE36008998C4 /* INFINUITAR */ = {
+			isa = PBXGroup;
+			children = (
+				5064B8581323125E0070A2A1 /* ffft */,
+				50E8FD44130B4E100049FEC5 /* ShimmerClass.h */,
+				50E8FD45130B4E100049FEC5 /* ShimmerClass.cpp */,
+				508936DD1308707F00B982C2 /* AddSynthClass.h */,
+				508936DE1308707F00B982C2 /* AddSynthClass.cpp */,
+				50AEFFAC1305995F0086CDBC /* dspModules.h */,
+				50AEFFAD1305995F0086CDBC /* dspModules.cpp */,
+				F447698F093DAEA1008998C4 /* INFINUITAR.cpp */,
+				F4476990093DAEA1008998C4 /* INFINUITAR.h */,
+				F4476A75093DCD05008998C4 /* INFINUITARmain.cpp */,
+			);
+			name = INFINUITAR;
+			sourceTree = "<group>";
+		};
+		F4476AA3093DCFB0008998C4 /* vstgui */ = {
+			isa = PBXGroup;
+			children = (
+				F4476AAC093DD4FB008998C4 /* aeffguieditor.cpp */,
+				F4476AAD093DD4FB008998C4 /* vstcontrols.cpp */,
+				F4476AAE093DD4FB008998C4 /* vstgui.cpp */,
+			);
+			name = vstgui;
+			sourceTree = "<group>";
+		};
+		F4FF51CD0929F9C400DDED7A /* vst sdk 2.4 */ = {
+			isa = PBXGroup;
+			children = (
+				F4FF51CE0929F9D900DDED7A /* aeffect.h */,
+				F4FF51CF0929F9D900DDED7A /* aeffectx.h */,
+				F4FF51C40929F9C100DDED7A /* aeffeditor.h */,
+				F4FF51C50929F9C100DDED7A /* audioeffect.cpp */,
+				F4FF51C60929F9C100DDED7A /* audioeffect.h */,
+				F4FF51C70929F9C100DDED7A /* audioeffectx.cpp */,
+				F4FF51C80929F9C100DDED7A /* audioeffectx.h */,
+				F4FF51D00929F9D900DDED7A /* vstfxstore.h */,
+				F4FF51C90929F9C100DDED7A /* vstplugmain.cpp */,
+			);
+			name = "vst sdk 2.4";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F4476969093DAE42008998C4 /* infinuitar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F4476971093DAE42008998C4 /* Build configuration list for PBXNativeTarget "infinuitar" */;
+			buildPhases = (
+				F447696A093DAE42008998C4 /* Resources */,
+				F447696B093DAE42008998C4 /* Sources */,
+				F4476970093DAE42008998C4 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = infinuitar;
+			productInstallPath = "$(HOME)/Library/Bundles";
+			productName = "vst 2.4 examples";
+			productReference = 50652D7412F734CC009DD5C0 /* INFINUITAR.vst */;
+			productType = "com.apple.product-type.bundle";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		089C1669FE841209C02AAC07 /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = 4FADC23708B4156C00ABE55E /* Build configuration list for PBXProject "INFINUITAR" */;
+			compatibilityVersion = "Xcode 2.4";
+			developmentRegion = English;
+			hasScannedForEncodings = 1;
+			knownRegions = (
+				English,
+				Japanese,
+				French,
+				German,
+			);
+			mainGroup = 089C166AFE841209C02AAC07 /* vst 2.4 examples */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F4476C1A093DDA87008998C4 /* all */,
+				F4476969093DAE42008998C4 /* infinuitar */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F447696A093DAE42008998C4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F447696B093DAE42008998C4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F447696D093DAE42008998C4 /* audioeffect.cpp in Sources */,
+				F447696E093DAE42008998C4 /* audioeffectx.cpp in Sources */,
+				F447696F093DAE42008998C4 /* vstplugmain.cpp in Sources */,
+				F4476991093DAEA1008998C4 /* INFINUITAR.cpp in Sources */,
+				F4476A76093DCD05008998C4 /* INFINUITARmain.cpp in Sources */,
+				50AEFFAE1305995F0086CDBC /* dspModules.cpp in Sources */,
+				508936DF1308707F00B982C2 /* AddSynthClass.cpp in Sources */,
+				50E8FD46130B4E100049FEC5 /* ShimmerClass.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F4476C20093DDA98008998C4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F4476969093DAE42008998C4 /* infinuitar */;
+			targetProxy = F4476C1F093DDA98008998C4 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		4FADC23808B4156C00ABE55E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GCC_ALTIVEC_EXTENSIONS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_PKGINFO_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(HEADER_SEARCH_PATHS)",
+					"$(SRCROOT)/../../../../",
+				);
+				INFOPLIST_FILE = vst2.4Info.plist;
+				INFOPLIST_PREPROCESS = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				PREBINDING = NO;
+				SDKROOT = macosx;
+				WRAPPER_EXTENSION = vst;
+			};
+			name = Debug;
+		};
+		4FADC23908B4156C00ABE55E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEPLOYMENT_POSTPROCESSING = YES;
+				GCC_ALTIVEC_EXTENSIONS = YES;
+				GCC_AUTO_VECTORIZATION = YES;
+				GCC_ENABLE_SSE3_EXTENSIONS = YES;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
+				GCC_INLINES_ARE_PRIVATE_EXTERN = YES;
+				GCC_MODEL_TUNING = G5;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				GCC_UNROLL_LOOPS = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_PKGINFO_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(HEADER_SEARCH_PATHS)",
+					"$(SRCROOT)/../../../../",
+				);
+				INFOPLIST_FILE = vst2.4Info.plist;
+				INFOPLIST_PREPROCESS = YES;
+				ONLY_ACTIVE_ARCH = NO;
+				PREBINDING = NO;
+				SDKROOT = macosx;
+				WRAPPER_EXTENSION = vst;
+			};
+			name = Release;
+		};
+		F4476972093DAE42008998C4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = vst2.4Info.plist;
+				PRODUCT_NAME = INFINUITAR;
+			};
+			name = Debug;
+		};
+		F4476973093DAE42008998C4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = (
+					ppc,
+					i386,
+				);
+				PRODUCT_NAME = INFINUITAR;
+			};
+			name = Release;
+		};
+		F4476C2B093DDACE008998C4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COPY_PHASE_STRIP = NO;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				PRODUCT_NAME = all;
+			};
+			name = Debug;
+		};
+		F4476C2C093DDACE008998C4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COPY_PHASE_STRIP = YES;
+				GCC_ENABLE_FIX_AND_CONTINUE = NO;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
+				PRODUCT_NAME = all;
+				ZERO_LINK = NO;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4FADC23708B4156C00ABE55E /* Build configuration list for PBXProject "INFINUITAR" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4FADC23808B4156C00ABE55E /* Debug */,
+				4FADC23908B4156C00ABE55E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F4476971093DAE42008998C4 /* Build configuration list for PBXNativeTarget "infinuitar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4476972093DAE42008998C4 /* Debug */,
+				F4476973093DAE42008998C4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F4476C2A093DDACE008998C4 /* Build configuration list for PBXAggregateTarget "all" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4476C2B093DDACE008998C4 /* Debug */,
+				F4476C2C093DDACE008998C4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 089C1669FE841209C02AAC07 /* Project object */;
+}

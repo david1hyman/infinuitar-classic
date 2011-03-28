@@ -1,0 +1,238 @@
+/*
+ *  dspUnits.cpp
+ *  INFINUITAR
+ *
+ *  Created by D Mac on 2/11/11.
+ *  Copyright (c) 2011 David Hyman
+ *  SPDX-License-Identifier: MIT
+ *
+ */
+
+#include "dspModules.h"
+#include <math.h>
+#include <fftRealFixLen.h>
+
+
+
+double RMS(double *inBuffer, int bufferLength)
+{
+	double temp = 0;
+	double doubleRmsWinLen = (double) bufferLength;
+	for(int rmsInd = 0; rmsInd < bufferLength; rmsInd++)
+		temp = temp + inBuffer[rmsInd] * inBuffer[rmsInd];//square and accumulate					
+	double theRmsValue  = temp/doubleRmsWinLen;//take the mean
+	theRmsValue  = sqrt(theRmsValue);//and the square root of the mean
+	return theRmsValue;
+}
+
+int	maxPeak(float *inBuffer, int bufferLength)
+{
+	double previousTemp = 0;
+	double temp = 0;
+	int peakIndexTemp = 0;
+	int peakIndex = 0;
+	float foundPeak = 0;
+	int i;
+	for (i = 0; i < bufferLength; i++) 
+	{
+		previousTemp = fabs(temp);
+		temp = fabs(inBuffer[i]);
+		if (previousTemp > temp) 
+		{
+			peakIndexTemp = i - 1;
+			foundPeak = previousTemp;
+		}
+		if (foundPeak > inBuffer[peakIndex]) 
+		{
+			peakIndex = peakIndexTemp;
+		}
+	}
+	return peakIndex;
+}
+
+int	nextPeak(float *inBuffer, int maxPeakInd, int bufferLength)
+{
+	double previousTemp;
+	double temp;
+	int peakIndex;
+	int flipper;
+	int i = 0;
+	if (inBuffer[maxPeakInd] < 0) 
+	{
+		//is the max peak negative or positive
+		flipper = -1;
+	} else flipper = 1;
+	for (i = maxPeakInd; i < bufferLength; i++) 
+	{
+		//search for a zero crossing
+		temp = inBuffer[i];
+		if (flipper * temp < 0) break;
+	}
+	for (i; i < bufferLength; i++) 
+	{
+		//search for a value greater than .6
+		temp = inBuffer[i];
+		if (flipper * temp > 0.6) break;
+	}
+	for (i; i < bufferLength; i++)
+	{
+		previousTemp = temp;
+		temp = flipper * inBuffer[i];
+		if(previousTemp > temp) 
+		{
+			//we have found our peak!!!
+			//its index is the previous i
+			peakIndex = i - 1;
+			break;
+		}
+	}
+	return peakIndex;	
+}
+
+int findFirstPeak(float *inBuffer, int bufferLength)
+{
+	double previousTemp;
+	double temp;
+	int peakIndex;
+	int i = 0;
+	//start by looping through the autocorrelation values
+	for(i = 0; i < bufferLength; i++)
+	{	
+		temp = inBuffer[i];
+		//if the sign changes break and start looping again looking for value of .65(????)
+		if(temp < 0) break;
+	}
+	for(i; i < bufferLength; i++)
+	{
+		temp = inBuffer[i];
+		if(temp > .35) break;
+	}
+	for(i; i < bufferLength; i++)
+	{
+		previousTemp = temp;
+		temp = inBuffer[i];
+		if(previousTemp > temp) 
+		{
+			//we have found our peak!!!
+			//its index is the previous i
+			peakIndex = i - 1;
+			break;
+		}
+	}
+	return peakIndex;
+	
+}
+
+
+void autoCorrelation(double * inBuffer, double *aCorrVals, int inBufferLength)
+{
+	for (int i = 0; i < inBufferLength; i++)//loop through every sample of the aCorr buffer
+	{
+		double temp = 0;//reset the start value for each sample frame to 0
+		for (int j = 0; j < inBufferLength-i; j++)//loop through every remaining sample
+		{
+			temp += inBuffer[j] * inBuffer[j+i];//accumulate the aCorr values
+		}
+		aCorrVals[i] = temp;
+	}
+}
+
+void fastAutoCorrelation(float* dftInArray, float* dftOutArray, float*dftAcorrArray, float* aCorrVals, int fftLen)
+{
+	ffft::FFTRealFixLen <12> fft_object;
+	int fftLenHalf = fftLen/2;
+	int i;
+	
+	//calculate fft
+	fft_object.do_fft (dftOutArray, dftInArray);
+	
+	// dot multiply the dft values
+	//(a + jb) * (a + jb) = a^2 + 2jab + b^2
+	//first the DC and fs/2 values
+	dftAcorrArray[0] = dftOutArray[0] * dftOutArray[0];
+	dftAcorrArray[fftLenHalf] = dftOutArray[fftLenHalf] * dftOutArray[fftLenHalf];
+	//now bins 1 through fftLen/2; a^2 + b^2
+	for (i = 1; i < fftLenHalf; i++)
+		dftAcorrArray[i] = pow(dftOutArray[i],2) + pow(dftOutArray[fftLenHalf + i], 2);
+	//now bins fftLen/2+1 through fftLen; 2jab
+	for (i = 1; i < fftLenHalf; i++)
+		dftAcorrArray[fftLenHalf + i] =  2 * dftOutArray[i] * dftOutArray[fftLenHalf + i];
+	
+	//inverse fft
+	fft_object.do_ifft (dftAcorrArray, aCorrVals);
+}
+
+double iirFilter4thOrd(double currentSamp, double* inBuffer, double* outBuffer, int coefArrayNum)
+{
+	//declare variables for filter coefficients and for the output
+	double a2, a3, a4, a5, b1, b2, b3, b4, b5;
+	double xFiltered;
+	
+	if(coefArrayNum == 1)
+	{
+		/*===================================================================
+		 Bandpass filter : 2nd order Butterworth : 55-2205 Hz
+		 MATLAB Function [b a] = butter(2, [.0025 .1])
+		 ===================================================================*/
+		a2 = -3.567334806122046;
+		a3 =  4.784054790093675;
+		a4 = -2.865221266792221;
+		a5 =  0.648506259767516;
+		b1 =  0.019182772074501;
+		b2 =  0.0;
+		b3 = -0.038365544149002;
+		b4 =  0.0;
+		b5 =  0.019182772074501;
+	}
+	if(coefArrayNum == 2)
+	{
+		/*===================================================================
+		 Lowpass filter : 4th order Butterworth : 22HZ
+		 MATLAB Function [b a] = butter(4, .001)
+		 ===================================================================*/
+		a2 = -3.991790624414473;
+		a3 =  5.975405553386736;
+		a4 = -3.975439152644421;
+		a5 =  0.991824223769169;
+		b1 =  0.0000000000060632124321280;
+		b2 =  0.0000000000242528497285122;
+		b3 =  0.0000000000363792745927682;
+		b4 =  0.0000000000242528497285122;
+		b5 =  0.0000000000060632124321280;
+		
+	}
+	
+	if(coefArrayNum == 3)
+	{
+		/*===================================================================
+		 Lowpass filter : 4th order Butterworth : 2205HZ
+		 MATLAB Function [b a] = butter(4, .1)
+		 ===================================================================*/
+		a2 = -3.180638548874721;
+		a3 =  3.861194348994217;
+		a4 = -2.112155355110971;
+		a5 =  0.438265142261981;
+		b1 =  0.000416599204407;
+		b2 =  0.001666396817626;
+		b3 =  0.002499595226439;
+		b4 =  0.001666396817626;
+		b5 =  0.000416599204407;
+		
+	}
+	
+	//do the calculation
+	xFiltered = (b1 * currentSamp) + (b2 * inBuffer[0])  + (b3 * inBuffer[1])  + (b4 * inBuffer[2])  + (b5 * inBuffer[3]) 
+								   - (a2 * outBuffer[0]) - (a3 * outBuffer[1]) - (a4 * outBuffer[2]) - (a5 * outBuffer[3]);
+	
+	//shift the filter buffers
+	for(int j = 3; j >= 0; j--)
+	{
+		inBuffer[j+1]  = inBuffer[j];
+		outBuffer[j+1] = outBuffer[j];
+	}
+	inBuffer[0]  = currentSamp;
+	outBuffer[0] = xFiltered;
+	
+
+	return xFiltered;
+}
