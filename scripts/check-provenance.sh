@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2011, 2026 David Hyman
+# SPDX-License-Identifier: MIT
+#
 # Fails (non-zero) if any tracked file looks like a Steinberg VST2 SDK file or
 # carries a forbidden copyright line. Scans tracked files only, outside
 # extern/ and build*/, excluding docs/superpowers/ and this script.
