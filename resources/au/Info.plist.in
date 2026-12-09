@@ -28,6 +28,8 @@
 	<string>@PROJECT_VERSION@</string>
 	<key>CSResourcesFileMapped</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2011, 2026 David Hyman</string>
 	<key>AudioComponents</key>
 	<array>
 		<dict>

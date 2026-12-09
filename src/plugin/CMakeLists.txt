@@ -30,7 +30,26 @@ if(SMTG_MAC)
         BUNDLE_IDENTIFIER com.davidhyman.infinuitar.classic
         COMPANY_NAME "INFINUITAR"
     )
+    # NSHumanReadableCopyright (the SDK sets "© <build year> <COMPANY_NAME>.").
+    set_target_properties(InfinuitarClassic PROPERTIES
+        MACOSX_BUNDLE_COPYRIGHT "Copyright © 2011, 2026 David Hyman")
 endif()
+
+# License texts, shipped in Contents/Resources of every bundle: our MIT license, the
+# third-party notices (VST3 SDK MIT text), and the AudioUnitSDK's Apache-2.0 license, whose
+# code the AU binary contains. The bundle-copy helper keeps file names, so give the Apache
+# text a name that says whose it is.
+configure_file(
+    "${PROJECT_SOURCE_DIR}/extern/AudioUnitSDK/LICENSE.txt"
+    "${CMAKE_CURRENT_BINARY_DIR}/notices/AudioUnitSDK-LICENSE.txt"
+    COPYONLY
+)
+set(INFINUITAR_LICENSE_FILES
+    "${PROJECT_SOURCE_DIR}/LICENSE"
+    "${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+    "${CMAKE_CURRENT_BINARY_DIR}/notices/AudioUnitSDK-LICENSE.txt"
+)
+smtg_target_add_plugin_resources(InfinuitarClassic RESOURCES ${INFINUITAR_LICENSE_FILES})
 
 # --- AUv2 (macOS, Xcode generator only) -----------------------------------------
 if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)
@@ -55,6 +74,8 @@ if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)
     # AudioUnitSDK 1.4.0 headers need C++23 (std::expected, concepts, std::span). Only the AU
     # wrapper target sees them; the plug-in itself stays C++17.
     set_target_properties(InfinuitarClassic_AU PROPERTIES CXX_STANDARD 23)
+    # The component's own Contents/Resources (beside the embedded plugin.vst3).
+    smtg_target_add_plugin_resources(InfinuitarClassic_AU RESOURCES ${INFINUITAR_LICENSE_FILES})
 elseif(SMTG_MAC)
     message(WARNING "AUv2 target InfinuitarClassic_AU needs the Xcode generator (use the macos-* presets).")
 endif()

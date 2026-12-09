@@ -41,7 +41,8 @@ SOFTWARE.
 ## Apple AudioUnitSDK (Apache-2.0)
 
 Copyright © 2000-2025 Apple Inc. All rights reserved. Licensed under the Apache License,
-Version 2.0. The full text is in `extern/AudioUnitSDK/LICENSE.txt` and at
+Version 2.0. The full text is in `extern/AudioUnitSDK/LICENSE.txt` (in the plug-in bundles:
+`Contents/Resources/AudioUnitSDK-LICENSE.txt`) and at
 <https://www.apache.org/licenses/LICENSE-2.0>.
 
 ## FFTReal (WTFPL v2)

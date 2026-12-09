@@ -78,7 +78,7 @@ stage_asan() {
 }
 
 stage_package() {
-  local vst3 version arch tarball
+  local vst3 version arch tarball list f
   vst3=$(bundle_of linux-release Release)
   [ -d "$vst3" ] || fail "missing $vst3 (run the release stage first)"
   version=$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/linux-release/CMakeCache.txt)
@@ -89,6 +89,12 @@ stage_package() {
   rm -f "$tarball"
   tar -czf "$tarball" -C "$(dirname "$vst3")" --owner=0 --group=0 "$name.vst3"
   tar -tzvf "$tarball"
+  # The license texts the bundle must carry (src/plugin/CMakeLists.txt).
+  list=$(tar -tzf "$tarball")
+  for f in LICENSE THIRD_PARTY_NOTICES.md AudioUnitSDK-LICENSE.txt; do
+    grep -qx "$name.vst3/Contents/Resources/$f" <<<"$list" \
+      || fail "$tarball lacks $name.vst3/Contents/Resources/$f"
+  done
   ls -l "$tarball"
 }
 
