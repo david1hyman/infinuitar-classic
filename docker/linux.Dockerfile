@@ -21,6 +21,8 @@ ARG DEBIAN_FRONTEND=noninteractive
 # CMakePresets.json needs CMake >= 3.25; Ubuntu 22.04 ships 3.22.
 ARG CMAKE_VERSION=4.3.6
 ARG PLUGINVAL_VERSION=v1.0.4
+# sha256 of that release's pluginval_Linux.zip (same pin in .github/workflows/ci.yml).
+ARG PLUGINVAL_SHA256=c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
 ARG TARGETARCH
 
 # build-essential .. unzip: the build. libasound2, libfontconfig1 and libfreetype6 are
@@ -43,6 +45,7 @@ RUN case "$TARGETARCH" in \
 RUN if [ "$TARGETARCH" = amd64 ]; then \
         curl -fsSL -o /tmp/pluginval.zip \
             "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Linux.zip" \
+        && echo "${PLUGINVAL_SHA256}  /tmp/pluginval.zip" | sha256sum --check --strict \
         && unzip -q /tmp/pluginval.zip -d /opt/pluginval \
         && rm /tmp/pluginval.zip \
         && chmod +x /opt/pluginval/pluginval \

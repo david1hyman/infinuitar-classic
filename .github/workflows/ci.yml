@@ -75,6 +75,8 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+      # sha256 of pluginval v1.0.4's pluginval_Linux.zip (same pin in docker/linux.Dockerfile).
+      PLUGINVAL_SHA256: c01c49d8063965c4c2dea8324468336768f5c9139e0b1caebde14c2400b55352
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,6 +89,7 @@ jobs:
             libasound2 libfontconfig1 libfreetype6
           curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" \
             https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
+          echo "$PLUGINVAL_SHA256  $RUNNER_TEMP/pluginval.zip" | sha256sum --check --strict
           unzip -q "$RUNNER_TEMP/pluginval.zip" -d "$RUNNER_TEMP/pluginval"
           chmod +x "$RUNNER_TEMP/pluginval/pluginval"
           echo "PLUGINVAL=$RUNNER_TEMP/pluginval/pluginval" >> "$GITHUB_ENV"
@@ -103,8 +106,8 @@ jobs:
         run: scripts/ci-linux.sh release
       - name: VST3 validator
         run: scripts/ci-linux.sh validator
-      - name: pluginval (strictness 5)
-        run: scripts/ci-linux.sh pluginval
+      # Package and upload before pluginval runs, so the third-party binary never runs in
+      # the job before the artifact is sealed.
       - name: Package
         run: scripts/ci-linux.sh package
       - name: Upload Linux VST3
@@ -113,5 +116,7 @@ jobs:
           name: linux-vst3
           path: build/INFINUITAR-Classic-*-linux-x86_64.tar.gz
           if-no-files-found: error
+      - name: pluginval (strictness 5)
+        run: scripts/ci-linux.sh pluginval
       - name: Build and test (linux-asan)
         run: scripts/ci-linux.sh asan

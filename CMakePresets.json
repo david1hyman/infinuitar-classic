@@ -92,7 +92,7 @@
       "name": "test-base",
       "hidden": true,
       "output": { "outputOnFailure": true },
-      "execution": { "noTestsAction": "ignore" }
+      "execution": { "noTestsAction": "error" }
     },
     {
       "name": "test-sanitizers",
