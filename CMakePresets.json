@@ -65,6 +65,7 @@
       "inherits": "linux-base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
+        "SMTG_RUN_VST_VALIDATOR": "OFF",
         "CMAKE_C_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
@@ -93,9 +94,15 @@
       "output": { "outputOnFailure": true },
       "execution": { "noTestsAction": "ignore" }
     },
+    {
+      "name": "test-sanitizers",
+      "hidden": true,
+      "inherits": "test-base",
+      "environment": { "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1" }
+    },
     { "name": "macos-release", "inherits": "test-base", "configurePreset": "macos-release", "configuration": "Release" },
-    { "name": "macos-dev", "inherits": "test-base", "configurePreset": "macos-dev", "configuration": "Debug" },
+    { "name": "macos-dev", "inherits": "test-sanitizers", "configurePreset": "macos-dev", "configuration": "Debug" },
     { "name": "linux-release", "inherits": "test-base", "configurePreset": "linux-release" },
-    { "name": "linux-asan", "inherits": "test-base", "configurePreset": "linux-asan" }
+    { "name": "linux-asan", "inherits": "test-sanitizers", "configurePreset": "linux-asan" }
   ]
 }

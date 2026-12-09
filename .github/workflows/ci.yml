@@ -1,0 +1,113 @@
+# Copyright (c) 2011, 2026 David Hyman
+# SPDX-License-Identifier: MIT
+#
+# provenance: no VST2 SDK files or forbidden copyright lines.
+# macos:      universal build, tests, VST3 validator, auval, lipo checks.
+# linux:      Ubuntu 22.04 x86_64 build, tests, VST3 validator, pluginval, ASan + UBSan
+#             build and tests; uploads INFINUITAR-Classic-<version>-linux-x86_64.tar.gz.
+#             Same steps as docker/linux.Dockerfile (both run scripts/ci-linux.sh).
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Provenance check
+        run: bash scripts/check-provenance.sh
+
+  macos:
+    runs-on: macos-latest
+    env:
+      VST3_BIN: "build/macos-release/VST3/Release/INFINUITAR Classic.vst3/Contents/MacOS/INFINUITAR Classic"
+      AU_BIN: "build/macos-release/VST3/Release/INFINUITAR Classic.component/Contents/MacOS/INFINUITAR Classic"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          sw_vers
+          cmake --version
+      - name: Configure (macos-release)
+        run: cmake --preset macos-release
+      - name: Build (macos-release)
+        # The build preset exports XCODE_XCCONFIG_FILE, which the nested AudioUnitSDK build needs.
+        run: cmake --build --preset macos-release
+      - name: Test
+        run: ctest --preset macos-release
+      - name: Universal binaries (arm64 + x86_64)
+        run: |
+          for bin in "$VST3_BIN" "$AU_BIN"; do
+            lipo -info "$bin"
+            archs=$(lipo -archs "$bin")
+            for arch in arm64 x86_64; do
+              case " $archs " in
+                *" $arch "*) ;;
+                *) echo "::error::$bin is missing $arch (has: $archs)"; exit 1 ;;
+              esac
+            done
+          done
+      - name: VST3 validator, install, auval
+        run: scripts/validate-macos.sh build/macos-release
+
+  linux:
+    runs-on: ubuntu-22.04
+    env:
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install build tools and pluginval
+        run: |
+          sudo apt-get update
+          # pluginval (a JUCE app) links libasound2, libfontconfig1 and libfreetype6.
+          sudo apt-get install -y --no-install-recommends ninja-build \
+            libasound2 libfontconfig1 libfreetype6
+          curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" \
+            https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
+          unzip -q "$RUNNER_TEMP/pluginval.zip" -d "$RUNNER_TEMP/pluginval"
+          chmod +x "$RUNNER_TEMP/pluginval/pluginval"
+          echo "PLUGINVAL=$RUNNER_TEMP/pluginval/pluginval" >> "$GITHUB_ENV"
+      - name: ASan on the runner kernel
+        # GCC 11's ASan runtime can't map its shadow memory with the 32-bit mmap
+        # randomisation of recent runner kernels; 28 bits is the usual default.
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Toolchain
+        run: |
+          cmake --version
+          g++ --version
+          "$PLUGINVAL" --version
+      - name: Build and test (linux-release)
+        run: scripts/ci-linux.sh release
+      - name: VST3 validator
+        run: scripts/ci-linux.sh validator
+      - name: pluginval (strictness 5)
+        run: scripts/ci-linux.sh pluginval
+      - name: Package
+        run: scripts/ci-linux.sh package
+      - name: Upload Linux VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-vst3
+          path: build/INFINUITAR-Classic-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+      - name: Build and test (linux-asan)
+        run: scripts/ci-linux.sh asan
