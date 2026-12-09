@@ -6,7 +6,7 @@
 # On success dist/ holds exactly these four files, and nothing is published:
 #   INFINUITAR-Classic-<version>-macOS.pkg           signed, notarized, stapled installer
 #   INFINUITAR-Classic-<version>-macOS.zip           the two signed, stapled bundles
-#   INFINUITAR-Classic-<version>-linux-x86_64.tar.gz from the latest green ci.yml run
+#   INFINUITAR-Classic-<version>-linux-x86_64.tar.gz from the green ci.yml run of HEAD
 #   SHA256SUMS.txt
 #
 # Usage: scripts/release-macos.sh [--dry-run] [--ci-branch BRANCH]
@@ -17,8 +17,11 @@
 #
 # dist/ only ever holds the output of a real run that passed every check: a real run deletes
 # dist/ as soon as the preflight passes and recreates it only after the last check.
-#   --ci-branch BRANCH  Take the Linux tarball from the latest successful ci.yml run on
-#                       BRANCH (default: main).
+#   --ci-branch BRANCH  Only accept a ci.yml run on BRANCH. The Linux tarball always comes
+#                       from a successful ci.yml run of HEAD itself (push HEAD and wait for
+#                       CI first). A dry run whose HEAD has no green run (uncommitted changes,
+#                       or not pushed yet) falls back, with a warning, to the newest green run
+#                       on BRANCH (default: the current branch).
 #
 # Environment (all optional):
 #   INFINUITAR_SIGN_APP        Name or SHA-1 of the "Developer ID Application: ..." identity.
@@ -27,6 +30,8 @@
 #   INFINUITAR_NOTARY_PROFILE  notarytool keychain profile (default: infinuitar-classic).
 #
 # Exit status: 0 success; 1 a step or check failed; 2 usage error or missing prerequisite.
+#
+# The final banner names the commit the release was built from: the one to tag.
 #
 # The build log goes to build/release-macos.log. As with every macOS build here, the AU
 # build step also copies the component into ~/Library/Audio/Plug-Ins/Components.
@@ -44,7 +49,7 @@ warn() { echo "$prog: WARNING: $*" >&2; }
 step() { echo; echo "== $*"; }
 
 dry_run=0
-ci_branch=main
+ci_branch=
 while [ $# -gt 0 ]; do
   case $1 in
     --dry-run) dry_run=1 ;;
@@ -79,6 +84,8 @@ pkg_name="$base-macOS.pkg"
 zip_name="$base-macOS.zip"
 linux_name="$base-linux-x86_64.tar.gz"
 sums_name="SHA256SUMS.txt"
+# The license texts every bundle carries in Contents/Resources (src/plugin/CMakeLists.txt).
+license_files=(LICENSE THIRD_PARTY_NOTICES.md AudioUnitSDK-LICENSE.txt)
 
 # Dry-run output never goes to dist/, so unsigned files can't be mistaken for a release.
 if [ "$dry_run" -eq 1 ]; then
@@ -188,7 +195,7 @@ fi
 if [ "$problems" -gt 0 ]; then
   echo >&2
   echo "$prog: $problems prerequisite(s) missing (spec §5.7, steps 1-3); nothing was built, signed or submitted." >&2
-  [ "$dry_run" -eq 1 ] || echo "$prog: to build unsigned test artifacts meanwhile: $0 --dry-run --ci-branch <branch>" >&2
+  [ "$dry_run" -eq 1 ] || echo "$prog: to build unsigned test artifacts meanwhile: $0 --dry-run" >&2
   exit 2
 fi
 
@@ -212,17 +219,30 @@ mkdir "$out"
 # ---------------------------------------------------------------------------------------
 # Linux tarball first, so a missing CI run fails before the long build.
 # ---------------------------------------------------------------------------------------
-step "Linux artifact: latest successful ci.yml run on '$ci_branch'"
-run_info=$(gh run list --workflow ci.yml --branch "$ci_branch" --status success --limit 1 \
-  --json databaseId,headSha,url --jq '.[0] | select(.) | "\(.databaseId) \(.headSha) \(.url)"') \
-  || fail "gh run list failed (check: gh auth status, and that this checkout's remote is the GitHub repo)"
-[ -n "$run_info" ] || fail "no successful ci.yml run on branch '$ci_branch'. Push it and wait for CI to go green (gh run list --workflow ci.yml --branch $ci_branch), or pass --ci-branch BRANCH."
+step "Linux artifact: successful ci.yml run of $head_sha"
+# Prints "id sha url" of the newest successful ci.yml run matching the gh filters in "$@".
+green_run() {
+  gh run list --workflow ci.yml --status success --limit 1 "$@" \
+    --json databaseId,headSha,url --jq '.[0] | select(.) | "\(.databaseId) \(.headSha) \(.url)"' \
+    || fail "gh run list failed (check: gh auth status, and that this checkout's remote is the GitHub repo)"
+}
+branch_filter=()
+[ -z "$ci_branch" ] || branch_filter=(--branch "$ci_branch")
+run_info=$(green_run --commit "$head_sha" ${branch_filter[@]+"${branch_filter[@]}"})
+if [ -z "$run_info" ]; then
+  msg="no successful ci.yml run of HEAD ($head_sha)."
+  [ -z "$ci_branch" ] || msg="no successful ci.yml run of HEAD ($head_sha) on branch '$ci_branch'."
+  [ "$dry_run" -eq 1 ] || fail "$msg Push HEAD and wait for CI to go green (gh run list --workflow ci.yml --commit $head_sha)."
+  fallback_branch=${ci_branch:-$(git rev-parse --abbrev-ref HEAD)}
+  warn "$msg Dry run: falling back to the newest green run on branch '$fallback_branch'."
+  run_info=$(green_run --branch "$fallback_branch")
+  [ -n "$run_info" ] || fail "no successful ci.yml run on branch '$fallback_branch' either. Push it and wait for CI to go green, or pass --ci-branch BRANCH."
+fi
 read -r run_id run_sha run_url <<<"$run_info"
 echo "run: $run_url (commit $run_sha)"
 if [ "$run_sha" != "$head_sha" ]; then
-  msg="CI run $run_id built commit $run_sha, but HEAD is $head_sha: the Linux tarball would not match this macOS build."
-  [ "$dry_run" -eq 1 ] || fail "$msg Check out $run_sha, or push HEAD to '$ci_branch' and wait for its CI run to go green."
-  warn "$msg (allowed in a dry run)"
+  # Only the dry-run fallback gets here.
+  warn "CI run $run_id built commit $run_sha, but HEAD is $head_sha: the Linux tarball will not match this macOS build (allowed in a dry run)"
 fi
 download="$stage/linux-download"
 mkdir "$download"
@@ -232,6 +252,12 @@ gh run download "$run_id" --name linux-vst3 --dir "$download" \
 linux_list=$(tar -tzf "$download/$linux_name") || fail "$linux_name is not a readable .tar.gz"
 grep -qx "$name.vst3/Contents/x86_64-linux/$name.so" <<<"$linux_list" \
   || fail "$linux_name does not contain '$name.vst3/Contents/x86_64-linux/$name.so'"
+if [ "$run_sha" = "$head_sha" ]; then
+  for f in "${license_files[@]}"; do
+    grep -qx "$name.vst3/Contents/Resources/$f" <<<"$linux_list" \
+      || fail "$linux_name does not contain '$name.vst3/Contents/Resources/$f'"
+  done
+fi
 mv "$download/$linux_name" "$out/"
 echo "ok: $linux_name"
 
@@ -265,7 +291,15 @@ check_product() {
   [ "$got_id" = "$id" ] || fail "$bundle has bundle ID '$got_id', expected '$id'"
   v=$(plutil -extract CFBundleShortVersionString raw -o - "$bundle/Contents/Info.plist")
   [ "$v" = "$version" ] || fail "$bundle has version '$v', expected '$version'"
+  has_licenses "$bundle" || fail "$bundle lacks the license texts in Contents/Resources"
   echo "ok: $(basename "$bundle"): $got_id $v [$archs]"
+}
+# has_licenses BUNDLE: every license text is a regular file in BUNDLE/Contents/Resources.
+has_licenses() {
+  local f
+  for f in "${license_files[@]}"; do
+    [ -f "$1/Contents/Resources/$f" ] && [ ! -L "$1/Contents/Resources/$f" ] || { echo "missing: $1/Contents/Resources/$f" >&2; return 1; }
+  done
 }
 check_product "$built/$name.vst3" "$vst3_id"
 check_product "$built/$name.component" "$au_id"
@@ -372,6 +406,7 @@ cat >"$distribution" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
     <title>INFINUITAR Classic</title>
+    <license file="LICENSE.txt"/>
     <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
     <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
     <allowed-os-versions>
@@ -395,10 +430,15 @@ cat >"$distribution" <<EOF
 </installer-gui-script>
 EOF
 
+# The installer shows LICENSE on its License page.
+pkg_resources="$stage/pkg-resources"
+mkdir "$pkg_resources"
+cp LICENSE "$pkg_resources/LICENSE.txt"
+
 if [ "$dry_run" -eq 1 ]; then
-  productbuild --distribution "$distribution" --package-path "$pkgs" "$out/$pkg_name"
+  productbuild --distribution "$distribution" --resources "$pkg_resources" --package-path "$pkgs" "$out/$pkg_name"
 else
-  productbuild --distribution "$distribution" --package-path "$pkgs" \
+  productbuild --distribution "$distribution" --resources "$pkg_resources" --package-path "$pkgs" \
     --sign "$installer_name" --timestamp "$out/$pkg_name"
   step "Notarize and staple the package"
   notarize "$out/$pkg_name" pkg
@@ -422,10 +462,13 @@ unzipped="$stage/unzipped"
 ditto -x -k "$out/$zip_name" "$unzipped"
 [ -d "$unzipped/$name.component/Contents/Resources/plugin.vst3" ] && [ ! -L "$unzipped/$name.component/Contents/Resources/plugin.vst3" ] \
   || fail "$zip_name: the component's Contents/Resources/plugin.vst3 is not a real bundle"
+for b in "$unzipped/$name.vst3" "$unzipped/$name.component" "$unzipped/$name.component/Contents/Resources/plugin.vst3"; do
+  has_licenses "$b" || fail "$zip_name: $(basename "$b") lacks the license texts"
+done
 for b in "$unzipped/$name.vst3" "$unzipped/$name.component"; do
   codesign --verify --deep --strict "$b" || fail "codesign --verify failed for $(basename "$b") from $zip_name"
 done
-echo "ok: $zip_name holds both bundles at top level; both pass codesign --verify --deep --strict"
+echo "ok: $zip_name holds both bundles at top level, each with ${license_files[*]}; both pass codesign --verify --deep --strict"
 
 # The pkg: two component packages, each installing its bundle at the right place, with a
 # payload whose code signatures are intact.
@@ -447,12 +490,15 @@ check_component_pkg() {
   mkdir "$payload"
   (cd "$payload" && gzip -dc "$expanded/$sub/Payload" | cpio -i --quiet) || fail "could not unpack the $sub payload"
   codesign --verify --deep --strict "$payload/$bundle" || fail "codesign --verify failed for $bundle from $sub"
-  echo "ok: $sub: $id installs ./$bundle to $location (non-relocatable; signature verifies)"
+  has_licenses "$payload/$bundle" || fail "$sub payload: $bundle lacks the license texts"
+  echo "ok: $sub: $id installs ./$bundle to $location (non-relocatable; signature verifies; license texts present)"
 }
 check_component_pkg vst3.pkg "$vst3_pkg_id" "$vst3_location" "$name.vst3"
 check_component_pkg au.pkg "$au_pkg_id" "$au_location" "$name.component"
 [ -d "$stage/payload-au.pkg/$name.component/Contents/Resources/plugin.vst3/Contents/MacOS" ] \
   || fail "au.pkg payload lacks the embedded plugin.vst3"
+has_licenses "$stage/payload-au.pkg/$name.component/Contents/Resources/plugin.vst3" \
+  || fail "au.pkg payload: the embedded plugin.vst3 lacks the license texts"
 if [ "$appledouble" -gt 0 ]; then
   warn "the .pkg payload stores extended attributes for $appledouble files (._ entries)," \
     "most likely com.apple.provenance, which macOS adds to files written by some apps and" \
@@ -461,7 +507,9 @@ if [ "$appledouble" -gt 0 ]; then
 fi
 grep -q 'hostArchitectures="arm64,x86_64"' "$expanded/Distribution" || fail "Distribution lacks hostArchitectures"
 grep -q '<os-version min="12.0"/>' "$expanded/Distribution" || fail "Distribution lacks the macOS 12.0 minimum"
-echo "ok: Distribution: arm64 + x86_64, macOS 12.0 or later"
+grep -q '<license file="LICENSE.txt"/>' "$expanded/Distribution" || fail "Distribution lacks the license"
+cmp -s LICENSE "$expanded/Resources/LICENSE.txt" || fail "$pkg_name: Resources/LICENSE.txt is not LICENSE"
+echo "ok: Distribution: arm64 + x86_64, macOS 12.0 or later, LICENSE shown"
 
 if [ "$dry_run" -eq 0 ]; then
   # Plain `spctl -a` rejects non-app bundles ("does not seem to be an app"); assess them
@@ -498,11 +546,13 @@ if [ "$dry_run" -eq 1 ]; then
   echo "=================================================================================="
   echo " DRY RUN — artifacts in $dest/ are NOT signed or notarized. Do not publish them."
   echo " Bundles are ad-hoc signed; the .pkg is unsigned. dist/ was not touched."
-  echo " Linux tarball: $run_url"
+  echo " Built from commit: $head_sha"
+  echo " Linux tarball: $run_url (commit $run_sha)"
   echo "=================================================================================="
 else
   echo "=================================================================================="
   echo " Release $version in $dest/: signed, notarized, stapled and verified. Nothing was published."
-  echo " Linux tarball: $run_url"
+  echo " Commit to tag: $head_sha"
+  echo " Linux tarball: $run_url (same commit)"
   echo "=================================================================================="
 fi
