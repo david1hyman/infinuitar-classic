@@ -9,8 +9,15 @@
 
 **The 2011 original of INFINUITAR: infinite guitar sustain.**
 
-A VST3 and Audio Unit (AUv2) effect for macOS, and a VST3 effect for Linux. It is the
+A VST®3 and Audio Unit (AUv2) effect for macOS, and a VST3 effect for Linux. It is the
 2011 plugin's own code, made stable and buildable on today's machines.
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/VST_Compatible_Logo_Steinberg_with_TM_negative.svg">
+    <img src="docs/assets/VST_Compatible_Logo_Steinberg_with_TM.svg" alt="VST Compatible logo. VST is a registered trademark of Steinberg Media Technologies GmbH." width="120">
+  </picture>
+</p>
 
 ## The story
 

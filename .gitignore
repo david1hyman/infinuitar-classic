@@ -5,3 +5,5 @@ build*/
 xcuserdata/
 dist/
 dist-dry-run/
+.superpowers/
+docs/superpowers/

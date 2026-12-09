@@ -5,6 +5,10 @@ contain code from, the components below. Each keeps its own license.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.
 
+The VST Compatible logo files in `docs/assets/` (`VST_Compatible_Logo_Steinberg_with_TM*.svg`) are
+Steinberg's, copied unchanged from the VST3 SDK's `doc/artwork/` and used as its
+`VST3_Usage_Guidelines.pdf` requires.
+
 | Component | Version | License | Used for |
 |-----------|---------|---------|----------|
 | [Steinberg VST3 SDK](https://github.com/steinbergmedia/vst3sdk) | `v3.8.1_build_84` (`extern/vst3sdk`) | MIT | VST3 plug-in, AUv2 wrapper, validator |
