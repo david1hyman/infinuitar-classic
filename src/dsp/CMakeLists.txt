@@ -9,6 +9,11 @@ add_library(classic_dsp STATIC
     AddSynthClass.h
     ShimmerClass.cpp
     ShimmerClass.h
+    Params.cpp
+    Params.h
+    Engine.cpp
+    Engine.h
+    DenormalGuard.h
 )
 target_include_directories(classic_dsp PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(classic_dsp PUBLIC cxx_std_17)

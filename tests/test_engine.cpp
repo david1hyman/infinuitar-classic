@@ -1,0 +1,292 @@
+/*
+ *  test_engine.cpp
+ *  INFINUITAR Classic
+ *
+ *  Copyright (c) 2011, 2026 David Hyman
+ *  SPDX-License-Identifier: MIT
+ */
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <random>
+#include <vector>
+
+#include "DenormalGuard.h"
+#include "Engine.h"
+#include "Params.h"
+#include "Signals.h"
+
+using namespace classic;
+
+namespace {
+const double kFs = 44100.0;
+
+bool allFinite(const std::vector<float>& v)
+{
+    for (float x : v)
+        if (!std::isfinite(x))
+            return false;
+    return true;
+}
+
+std::size_t at(double seconds, double fs = kFs)
+{
+    return static_cast<std::size_t>(seconds * fs);
+}
+
+// pluck(110 Hz, 0.5 s) followed by silence up to `seconds` in total.
+std::vector<float> pluckThenSilence(double seconds, double fs = kFs)
+{
+    std::vector<float> in = pluck(110.0, fs, 0.5);
+    append(in, silence(fs, seconds - 0.5));
+    return in;
+}
+
+void setShortSustainAndRelease(Engine& e)
+{
+    e.setParameter(kLength, 0.034f);  // int(0.034 * 30) = 1 s
+    e.setParameter(kRelease, 0.1f);   // int(0.1 * 10)   = 1 s
+}
+} // namespace
+
+TEST_CASE("engine: silence in gives silence out", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    const Out o = runEngine(e, silence(kFs, 2.0));
+    for (std::size_t n = 0; n < o.L.size(); ++n)
+    {
+        REQUIRE(o.L[n] == 0.0f);
+        REQUIRE(o.R[n] == 0.0f);
+    }
+    REQUIRE(e.activeVoiceCount() == 0);
+    REQUIRE(e.lastDetectedF0() == 0.0);
+}
+
+TEST_CASE("engine: a pluck starts exactly one voice", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    const Out o = runEngine(e, pluckThenSilence(1.0));
+    REQUIRE(e.activeVoiceCount() == 1);
+    INFO("detected f0 = " << e.lastDetectedF0());
+    REQUIRE(e.lastDetectedF0() > 0.0);
+    bool sounding = false;
+    for (std::size_t n = at(0.6); n < o.L.size(); ++n)
+        if (std::fabs(o.L[n]) > 1e-3f)
+            sounding = true;
+    REQUIRE(sounding);
+}
+
+TEST_CASE("engine: L and R are identical", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    const Out o = runEngine(e, pluckThenSilence(1.0));
+    REQUIRE(o.L == o.R);
+}
+
+TEST_CASE("engine: voice ends after sustain + release", "[engine]")
+{
+    // setParameter alone, with no display call anywhere, sets the durations (regression, fix 1).
+    Engine e;
+    e.prepare(kFs);
+    setShortSustainAndRelease(e);
+    const std::vector<float> in = pluckThenSilence(3.0);
+    runEngine(e, std::vector<float>(in.begin(), in.begin() + at(1.0)));
+    REQUIRE(e.activeVoiceCount() == 1);
+    runEngine(e, std::vector<float>(in.begin() + at(1.0), in.end()));
+    REQUIRE(e.activeVoiceCount() == 0);
+}
+
+TEST_CASE("engine: hold keeps the voice", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    setShortSustainAndRelease(e);
+    e.setParameter(kHold, 1.0f);
+    runEngine(e, pluckThenSilence(5.0));
+    REQUIRE(e.activeVoiceCount() == 1);
+}
+
+TEST_CASE("engine: hold off after hold releases the voice", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    setShortSustainAndRelease(e);
+    e.setParameter(kHold, 1.0f);
+    runEngine(e, pluckThenSilence(5.0));
+    REQUIRE(e.activeVoiceCount() == 1);
+    e.setParameter(kHold, 0.0f);
+    runEngine(e, silence(kFs, 1.2));
+    REQUIRE(e.activeVoiceCount() == 0);
+}
+
+TEST_CASE("engine: bypass param stops new notes but keeps dry", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    e.setParameter(kBypass, 0.0f);
+    const std::vector<float> in = pluckThenSilence(1.0);
+    const Out o = runEngine(e, in);
+    REQUIRE(e.activeVoiceCount() == 0);
+    for (std::size_t n = 0; n < in.size(); ++n)
+    {
+        REQUIRE(o.L[n] == in[n]);
+        REQUIRE(o.R[n] == in[n]);
+    }
+}
+
+TEST_CASE("engine: paramToString has no side effects", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    e.setParameter(kLength, 0.034f);
+    e.setParameter(kRelease, 0.1f);
+    for (int i = 0; i < 100; ++i)
+    {
+        (void)paramToString(kLength, e.getParameter(kLength));
+        (void)paramToString(kRelease, e.getParameter(kRelease));
+    }
+    REQUIRE(e.getParameter(kLength) == 0.034f);
+    REQUIRE(e.getParameter(kRelease) == 0.1f);
+}
+
+TEST_CASE("engine: getParameter returns the defaults after construction", "[engine]")
+{
+    Engine e;
+    for (int id = 0; id < kNumParams; ++id)
+        REQUIRE(e.getParameter(static_cast<ParamId>(id))
+                == paramInfo(static_cast<ParamId>(id)).defaultNormalised);
+}
+
+TEST_CASE("engine: engine processes zero samples", "[engine]")
+{
+    std::vector<float> in(256, 0.25f), L(256, 7.0f), R(256, 7.0f);
+
+    Engine unprepared;  // process before prepare: silence, no crash
+    unprepared.process(in.data(), L.data(), R.data(), 256);
+    for (int n = 0; n < 256; ++n)
+        REQUIRE((L[n] == 0.0f && R[n] == 0.0f));
+
+    Engine e;
+    e.prepare(kFs);
+    e.process(in.data(), L.data(), R.data(), 0);
+    e.process(in.data(), L.data(), R.data(), -1);
+    e.process(in.data(), L.data(), nullptr, 256);
+    REQUIRE(allFinite(L));
+}
+
+TEST_CASE("engine: engine survives sample-rate changes", "[engine]")
+{
+    Engine e;
+    for (double fs : { 22050.0, 32000.0, 44100.0, 96000.0, 192000.0 })
+    {
+        CAPTURE(fs);
+        e.prepare(fs);
+        const Out o = runEngine(e, pluckThenSilence(0.7, fs));
+        INFO("voices " << e.activeVoiceCount() << ", f0 " << e.lastDetectedF0());
+        REQUIRE(allFinite(o.L));
+        REQUIRE(allFinite(o.R));
+        REQUIRE(e.activeVoiceCount() <= 1);
+    }
+}
+
+TEST_CASE("engine: DC and square input stay finite", "[engine]")
+{
+    SECTION("DC")
+    {
+        Engine e;
+        e.prepare(kFs);
+        const Out o = runEngine(e, std::vector<float>(at(2.0), 1.0f));
+        REQUIRE(allFinite(o.L));
+        const double f0 = e.lastDetectedF0();
+        REQUIRE((f0 == 0.0 || (f0 > 0.0 && f0 < kFs / 2)));
+    }
+    SECTION("square")
+    {
+        std::vector<float> sq(at(2.0));
+        for (std::size_t n = 0; n < sq.size(); ++n)
+            sq[n] = std::fmod(static_cast<double>(n) * 110.0 / kFs, 1.0) < 0.5 ? 1.0f : -1.0f;
+        Engine e;
+        e.prepare(kFs);
+        const Out o = runEngine(e, sq);
+        REQUIRE(allFinite(o.L));
+        const double f0 = e.lastDetectedF0();
+        REQUIRE((f0 == 0.0 || (f0 > 0.0 && f0 < kFs / 2)));
+    }
+}
+
+TEST_CASE("engine: voice pool caps at 30", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    e.setParameter(kLength, 1.0f);  // 30 s
+    const std::vector<float> p = pluck(110.0, kFs, 0.3);
+    const std::vector<float> gap = silence(kFs, 0.1);
+    for (int k = 0; k < 40; ++k)
+    {
+        runEngine(e, p);
+        runEngine(e, gap);
+    }
+    REQUIRE(e.activeVoiceCount() == Engine::kNumVoices);
+    REQUIRE(Engine::kNumVoices == 30);
+}
+
+TEST_CASE("engine: 60 s of noise stays finite", "[engine]")
+{
+    Engine e;
+    e.prepare(kFs);
+    std::mt19937 rng(12345u);
+    std::vector<float> in(at(1.0));
+    for (int second = 0; second < 60; ++second)
+    {
+        for (float& x : in)
+            x = static_cast<float>(static_cast<double>(rng()) / 4294967296.0 - 0.5);
+        const Out o = runEngine(e, in);
+        REQUIRE(allFinite(o.L));
+        REQUIRE(allFinite(o.R));
+    }
+}
+
+TEST_CASE("engine: held voice has no DC offset", "[engine]")
+{
+    // Fix 12. The dry signal is silent from 0.5 s, so 4-5 s is the synth path alone.
+    Engine e;
+    e.prepare(kFs);
+    e.setParameter(kHold, 1.0f);
+    const Out o = runEngine(e, pluckThenSilence(5.0));
+    REQUIRE(e.activeVoiceCount() == 1);
+    double sum = 0.0, sumSq = 0.0;
+    for (std::size_t n = at(4.0); n < at(5.0); ++n)
+    {
+        sum += o.L[n];
+        sumSq += static_cast<double>(o.L[n]) * o.L[n];
+    }
+    const double count = static_cast<double>(at(5.0) - at(4.0));
+    const double mean = sum / count;
+    INFO("mean " << mean << ", rms " << std::sqrt(sumSq / count));
+    REQUIRE(std::sqrt(sumSq / count) > 1e-3);  // the voice is really sounding
+    REQUIRE(std::abs(mean) < 1e-3);
+}
+
+TEST_CASE("engine: denormals are flushed inside process scope only", "[engine]")
+{
+    // Fix 11. Engine::process holds a ScopedFlushDenormals for its whole body.
+#if defined(__x86_64__) || defined(_M_X64) || defined(__aarch64__)
+    volatile double tiny = 1e-310;  // subnormal
+    volatile double one = 1.0;
+    {
+        ScopedFlushDenormals guard;
+        volatile double flushed = tiny * one;
+        REQUIRE(flushed == 0.0);
+    }
+    volatile double kept = tiny * one;
+    REQUIRE(kept == 1e-310);
+#else
+    SKIP("no denormal control on this architecture");
+#endif
+}

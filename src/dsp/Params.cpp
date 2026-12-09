@@ -1,0 +1,180 @@
+/*
+ *  Params.cpp
+ *  INFINUITAR Classic
+ *
+ *  Parameter names, labels and display text, from INFINUITAR::getParameterName,
+ *  getParameterLabel and getParameterDisplay (2011).
+ *
+ *  Copyright (c) 2011, 2026 David Hyman
+ *  SPDX-License-Identifier: MIT
+ */
+#include "Params.h"
+
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
+namespace classic {
+
+namespace {
+
+const ParamInfo kParamInfo[kNumParams] = {
+	// name				units	default	stepCount
+	{ "Bypass",			"",		1.0f,	1 },
+	{ "Trigger Level",	"dB",	0.1f,	0 },
+	{ "Sustain Time",	"secs",	0.3f,	0 },	// "Sustian Time" in 2011
+	{ "Hold On/Off",	"",		0.0f,	1 },
+	{ "Release Time",	"secs",	0.3f,	0 },
+	{ "Guitar Level",	"dB",	1.0f,	0 },
+	{ "Output Level",	"dB",	1.0f,	0 },
+};
+
+// Normalised values live in [0, 1]; NaN becomes 0 so the int conversions below stay defined.
+float clamp01(float v)
+{
+	if (!(v >= 0.0f)) return 0.0f;
+	if (v > 1.0f) return 1.0f;
+	return v;
+}
+
+// The VST 2.4 SDK's dB2string, printed with two decimals.
+std::string dB2string(float value)
+{
+	if (value <= 0)
+		return "-oo";
+	char text[32];
+	std::snprintf(text, sizeof(text), "%.2f", 20. * std::log10((double)value));
+	if (std::string(text) == "-0.00")	// a hair under unity gain reads 0.00, as unity does
+		return "0.00";
+	return text;
+}
+
+std::string int2string(int value)
+{
+	char text[16];
+	std::snprintf(text, sizeof(text), "%d", value);
+	return text;
+}
+
+std::string trim(const std::string& text)
+{
+	std::size_t b = 0, e = text.size();
+	while (b < e && std::isspace((unsigned char)text[b])) b++;
+	while (e > b && std::isspace((unsigned char)text[e - 1])) e--;
+	return text.substr(b, e - b);
+}
+
+bool parseNumber(const std::string& text, double& out)
+{
+	const std::string t = trim(text);
+	if (t.empty())
+		return false;
+	char* end = nullptr;
+	const double v = std::strtod(t.c_str(), &end);
+	if (end != t.c_str() + t.size() || !std::isfinite(v))
+		return false;
+	out = v;
+	return true;
+}
+
+bool string2dB(const std::string& text, float& normalisedOut)
+{
+	if (trim(text) == "-oo")
+	{
+		normalisedOut = 0.0f;
+		return true;
+	}
+	double dB;
+	if (!parseNumber(text, dB))
+		return false;
+	normalisedOut = clamp01((float)std::pow(10.0, dB / 20.0));
+	return true;
+}
+
+// seconds / scale, nudged up an ulp at a time if float rounding would show one second less.
+bool string2secs(const std::string& text, float scale, int (*toSeconds)(float), float& normalisedOut)
+{
+	double secs;
+	if (!parseNumber(text, secs))
+		return false;
+	float v = clamp01((float)(secs / scale));
+	const int want = (int)std::floor(secs < scale ? secs : scale);
+	for (int k = 0; k < 4 && toSeconds(v) < want && v < 1.0f; k++)
+		v = std::nextafter(v, 1.0f);
+	normalisedOut = v;
+	return true;
+}
+
+bool string2list(const std::string& text, const char* zero, const char* one, float& normalisedOut)
+{
+	const std::string t = trim(text);
+	if (t == zero) { normalisedOut = 0.0f; return true; }
+	if (t == one)  { normalisedOut = 1.0f; return true; }
+	return false;
+}
+
+} // namespace
+
+const ParamInfo& paramInfo(ParamId id)
+{
+	if (id < 0 || id >= kNumParams)
+		id = kBypass;
+	return kParamInfo[id];
+}
+
+float triggerThreshold(float fTrigger)
+{
+	fTrigger = clamp01(fTrigger);
+	if (fTrigger < 0.01)
+		fTrigger = 0.01;
+	if (fTrigger > 0.7)
+		fTrigger = 0.7;
+	return fTrigger;
+}
+
+int sustainSeconds(float fLength)
+{
+	fLength	= clamp01(fLength) * 30;
+	return (int)fLength;
+}
+
+int releaseSeconds(float fRelease)
+{
+	fRelease = clamp01(fRelease) * 10;
+	if (fRelease < 1)
+		fRelease = 1;
+	return (int)fRelease;
+}
+
+std::string paramToString(ParamId id, float v)
+{
+	switch (id)
+	{
+		case kBypass	:	return v < .5 ? "Bypassed" : "Engaged";
+		case kTrigger	:	return dB2string(triggerThreshold(v));
+		case kLength	:	return int2string(sustainSeconds(v));
+		case kHold		:	return v < .5 ? "release" : "hold";
+		case kRelease	:	return int2string(releaseSeconds(v));
+		case kGuitAmp	:	return dB2string(v);
+		case kVolume	:	return dB2string(v);
+		default			:	return "";
+	}
+}
+
+bool paramFromString(ParamId id, const std::string& text, float& normalisedOut)
+{
+	switch (id)
+	{
+		case kBypass	:	return string2list(text, "Bypassed", "Engaged", normalisedOut);
+		case kTrigger	:	return string2dB(text, normalisedOut);
+		case kLength	:	return string2secs(text, 30.0f, sustainSeconds, normalisedOut);
+		case kHold		:	return string2list(text, "release", "hold", normalisedOut);
+		case kRelease	:	return string2secs(text, 10.0f, releaseSeconds, normalisedOut);
+		case kGuitAmp	:	return string2dB(text, normalisedOut);
+		case kVolume	:	return string2dB(text, normalisedOut);
+		default			:	return false;
+	}
+}
+
+} // namespace classic

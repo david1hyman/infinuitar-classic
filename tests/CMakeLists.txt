@@ -14,6 +14,8 @@ include(Catch)
 add_executable(classic_tests
     test_dspModules.cpp
     test_voice.cpp
+    test_params.cpp
+    test_engine.cpp
     support/Signals.cpp
 )
 target_link_libraries(classic_tests PRIVATE classic_dsp Catch2::Catch2WithMain)

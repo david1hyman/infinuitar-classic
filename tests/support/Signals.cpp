@@ -7,6 +7,7 @@
  */
 #include "Signals.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 
@@ -37,4 +38,17 @@ std::vector<float> silence(double fs, double seconds)
 void append(std::vector<float>& dst, const std::vector<float>& src)
 {
     dst.insert(dst.end(), src.begin(), src.end());
+}
+
+Out runEngine(classic::Engine& engine, const std::vector<float>& in, int block)
+{
+    Out out;
+    out.L.assign(in.size(), 0.0f);
+    out.R.assign(in.size(), 0.0f);
+    for (std::size_t pos = 0; pos < in.size(); pos += static_cast<std::size_t>(block))
+    {
+        const int n = static_cast<int>(std::min<std::size_t>(static_cast<std::size_t>(block), in.size() - pos));
+        engine.process(in.data() + pos, out.L.data() + pos, out.R.data() + pos, n);
+    }
+    return out;
 }
