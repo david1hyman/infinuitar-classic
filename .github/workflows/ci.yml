@@ -32,7 +32,9 @@ jobs:
         run: bash scripts/check-provenance.sh
 
   macos:
-    runs-on: macos-latest
+    # macos-latest jobs were never picked up (GitHub: "not acquired by Runner of type
+    # hosted", macOS arm64 capacity constraints). macos-26 is the newer image.
+    runs-on: macos-26
     env:
       VST3_BIN: "build/macos-release/VST3/Release/INFINUITAR Classic.vst3/Contents/MacOS/INFINUITAR Classic"
       AU_BIN: "build/macos-release/VST3/Release/INFINUITAR Classic.component/Contents/MacOS/INFINUITAR Classic"
