@@ -1,0 +1,278 @@
+{
+  "source": "core/source/views/Theme.h",
+  "groups": [
+    {
+      "name": "Background \u2014 converted from display-P3 to sRGB",
+      "colors": [
+        {
+          "name": "kBackground",
+          "hex": "#0a1315",
+          "rgb": [
+            10,
+            19,
+            21
+          ]
+        },
+        {
+          "name": "kPanelBgLight",
+          "hex": "#112728",
+          "rgb": [
+            17,
+            39,
+            40
+          ]
+        },
+        {
+          "name": "kPanelBgDark",
+          "hex": "#0c1c21",
+          "rgb": [
+            12,
+            28,
+            33
+          ]
+        },
+        {
+          "name": "kPanelBorder",
+          "hex": "#204749",
+          "rgb": [
+            32,
+            71,
+            73
+          ]
+        },
+        {
+          "name": "kRecessed",
+          "hex": "#010507",
+          "rgb": [
+            1,
+            5,
+            7
+          ]
+        },
+        {
+          "name": "kRecessedBorder",
+          "hex": "#172d2e",
+          "rgb": [
+            23,
+            45,
+            46
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Primary accent (teal) \u2014 converted from display-P3 to sRGB",
+      "colors": [
+        {
+          "name": "kTeal",
+          "hex": "#19ebd8",
+          "rgb": [
+            25,
+            235,
+            216
+          ]
+        },
+        {
+          "name": "kTealDim",
+          "hex": "#00a390",
+          "rgb": [
+            0,
+            163,
+            144
+          ]
+        },
+        {
+          "name": "kTealBright",
+          "hex": "#4af3e0",
+          "rgb": [
+            74,
+            243,
+            224
+          ]
+        },
+        {
+          "name": "kTealDark",
+          "hex": "#00dcc8",
+          "rgb": [
+            0,
+            220,
+            200
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Semantic colors \u2014 converted from display-P3 to sRGB",
+      "colors": [
+        {
+          "name": "kAmber",
+          "hex": "#fcad10",
+          "rgb": [
+            252,
+            173,
+            16
+          ]
+        },
+        {
+          "name": "kGreen",
+          "hex": "#00db62",
+          "rgb": [
+            0,
+            219,
+            98
+          ]
+        },
+        {
+          "name": "kRed",
+          "hex": "#fb4a52",
+          "rgb": [
+            251,
+            74,
+            82
+          ]
+        },
+        {
+          "name": "kRedDim",
+          "hex": "#d1313a",
+          "rgb": [
+            209,
+            49,
+            58
+          ]
+        },
+        {
+          "name": "kAmberMeter",
+          "hex": "#f59c1e",
+          "rgb": [
+            245,
+            156,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Text \u2014 converted from display-P3 to sRGB",
+      "colors": [
+        {
+          "name": "kTextPrimary",
+          "hex": "#b2dede",
+          "rgb": [
+            178,
+            222,
+            222
+          ]
+        },
+        {
+          "name": "kTextSecondary",
+          "hex": "#8bb6b7",
+          "rgb": [
+            139,
+            182,
+            183
+          ]
+        },
+        {
+          "name": "kTextDim",
+          "hex": "#6fa0a2",
+          "rgb": [
+            111,
+            160,
+            162
+          ]
+        },
+        {
+          "name": "kTextKnobValue",
+          "hex": "#71cecd",
+          "rgb": [
+            113,
+            206,
+            205
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Knob \u2014 converted from display-P3 to sRGB",
+      "colors": [
+        {
+          "name": "kKnobBodyLight",
+          "hex": "#204749",
+          "rgb": [
+            32,
+            71,
+            73
+          ]
+        },
+        {
+          "name": "kKnobBodyDark",
+          "hex": "#0a1a1c",
+          "rgb": [
+            10,
+            26,
+            28
+          ]
+        },
+        {
+          "name": "kKnobBorder",
+          "hex": "#427b7d",
+          "rgb": [
+            66,
+            123,
+            125
+          ]
+        },
+        {
+          "name": "kKnobRingIO",
+          "hex": "#20bdc0",
+          "rgb": [
+            32,
+            189,
+            192
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Toggle backgrounds",
+      "colors": [
+        {
+          "name": "kBypassOnBg",
+          "hex": "#122218",
+          "rgb": [
+            18,
+            34,
+            24
+          ]
+        },
+        {
+          "name": "kBypassOffBg",
+          "hex": "#221214",
+          "rgb": [
+            34,
+            18,
+            20
+          ]
+        },
+        {
+          "name": "kHoldOnBg",
+          "hex": "#24201a",
+          "rgb": [
+            36,
+            32,
+            26
+          ]
+        },
+        {
+          "name": "kHoldOffBg",
+          "hex": "#141618",
+          "rgb": [
+            20,
+            22,
+            24
+          ]
+        }
+      ]
+    }
+  ]
+}
