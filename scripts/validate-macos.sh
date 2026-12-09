@@ -46,7 +46,9 @@ echo "== VST3 validator ($config): $vst3"
 # auval is a protected system binary: it can't preload the ASan runtime, so an
 # ASan-instrumented component aborts on load ("Interceptors are not working").
 # Don't install such a build (no DAW could load it either); auval runs on macos-release.
-if otool -L "$component/Contents/MacOS/$name" | grep -q 'libclang_rt\.asan'; then
+# Capture otool's output first: under pipefail, grep -q exiting early can SIGPIPE otool.
+linked=$(otool -L "$component/Contents/MacOS/$name") || fail "otool -L failed on $component"
+if grep -q 'libclang_rt\.asan' <<<"$linked"; then
   echo "== SKIPPED install + auval: $component is built with AddressSanitizer."
   echo "== VST3 validation passed ($config); run auval on a non-sanitized build (macos-release)."
   exit 0

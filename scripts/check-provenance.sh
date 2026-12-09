@@ -8,12 +8,13 @@ export LC_ALL=C
 fail=0
 self="scripts/check-provenance.sh"
 files=()
-while IFS= read -r f; do
+# -z and core.quotepath=off: every path verbatim (spaces, newlines, non-ASCII).
+while IFS= read -r -d '' f; do
   case "$f" in
     extern/*|build*/*|docs/superpowers/*|"$self") continue ;;
   esac
   files+=("$f")
-done < <(git ls-files)
+done < <(git -c core.quotepath=off ls-files -z)
 
 banned='^(aeffect\.h|aeffectx\.h|audioeffect\.h|audioeffect\.cpp|audioeffectx\.h|audioeffectx\.cpp|aeffeditor\.h|vstplugmain\.cpp|vstfxstore\.h)$'
 for f in ${files[@]+"${files[@]}"}; do
@@ -23,11 +24,22 @@ for f in ${files[@]+"${files[@]}"}; do
     echo "FORBIDDEN PATH: $f"; fail=1
   fi
 done
+# scan_text <label> <fixed string>: grep exits 0 (match), 1 (no match) or 2 (error).
+# An error means files went unscanned, so it fails loudly rather than passing.
+scan_text() {
+  local label=$1 pattern=$2 out status=0
+  out=$(grep -alF -- "$pattern" "${files[@]}") || status=$?
+  if [ $status -gt 1 ]; then
+    echo "ERROR: grep failed (exit $status) scanning for '$pattern'" >&2; exit 2
+  fi
+  if [ -n "$out" ]; then
+    while IFS= read -r f; do echo "FORBIDDEN TEXT ($label): $f"; done <<<"$out"
+    fail=1
+  fi
+}
 if [ ${#files[@]} -gt 0 ]; then
-  while IFS= read -r f; do echo "FORBIDDEN TEXT (Tulane): $f"; fail=1
-  done < <(grep -al 'Tulane' -- "${files[@]}")
-  while IFS= read -r f; do echo "FORBIDDEN TEXT (Steinberg copyright): $f"; fail=1
-  done < <(grep -al 'Steinberg Media Technologies, All Rights Reserved' -- "${files[@]}")
+  scan_text "Tulane" 'Tulane'
+  scan_text "Steinberg copyright" 'Steinberg Media Technologies, All Rights Reserved'
 fi
 [ $fail -eq 0 ] && echo "provenance OK"
 exit $fail
