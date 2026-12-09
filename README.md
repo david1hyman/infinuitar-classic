@@ -17,8 +17,7 @@ A VST3 and Audio Unit (AUv2) effect for macOS, and a VST3 effect for Linux. It i
 <!-- DRAFT: David to rewrite -->
 I wrote INFINUITAR in 2011, before my software career had really started. It was a VST2
 plugin, and I didn't know how to link the SDK's headers into a project of my own, so the
-whole thing lived inside one of the sample folders of Steinberg's VST 2.4 SDK. Then it
-got lost.
+whole thing lived inside one of the sample folders of Steinberg's VST 2.4 SDK.
 
 In 2026, after a lot of searching, I found it again. It's where the modern INFINUITAR
 started, so the original deserved a home of its own: the same 2011 DSP, fixed only where it
@@ -65,7 +64,8 @@ flowchart LR
     MIX(("+"))
     OUT(["Out L / Out R<br/>(identical)"])
 
-    IN --> detect
+    IN --> RMS
+    IN --> BP
     detect -- "f0, level" --> synth
     synth --> MIX
     IN -- "× Guitar Level (dry)" --> MIX
@@ -123,8 +123,8 @@ stateDiagram-v2
 ```
 
 - **Attack:** a linear ramp from silence to the voice's level over 100 ms (`fs/10` samples).
-- **Sustain:** full level until Sustain Time (0–30 s) has passed, counted from the note's
-  onset, so the attack is part of it. At 0 s the voice goes straight from attack to
+- **Sustain:** full level until Sustain Time (0–30 s) has passed, counted from when the
+  note is detected, so the attack is part of it. At 0 s the voice goes straight from attack to
   release (or to Hold).
 - **Hold:** with Hold on, a voice that reaches the end of its sustain stays at full level
   until Hold is switched off. Switching Hold on during a release freezes the voice at its
@@ -140,7 +140,7 @@ The plugin has no custom interface; your DAW shows these in its generic plugin e
 |-----------|-------|---------|--------------|
 | Bypass | Bypassed / Engaged | Engaged | Bypassed stops detecting new notes. Voices already sounding carry on and the dry guitar is unaffected. This is the 2011 control, not a host bypass. |
 | Trigger Level | -40.00 to -3.10 dB | -20.00 dB | The input RMS level a note must cross to be detected (linear 0.01–0.7). |
-| Sustain Time | 0–30 secs, whole seconds | 9 secs | How long a voice stays at full level, counted from the note's onset (the 100 ms attack included). |
+| Sustain Time | 0–30 secs, whole seconds | 9 secs | How long a voice stays at full level, counted from when the note is detected (the 100 ms attack included). |
 | Hold On/Off | release / hold | release | hold keeps voices at full level once their sustain ends, until switched back. |
 | Release Time | 1–10 secs, whole seconds | 3 secs | Length of the linear fade-out. |
 | Guitar Level | -oo to 0.00 dB | 0.00 dB | Level of the dry guitar. |
@@ -265,7 +265,7 @@ MIT, © 2011, 2026 David Hyman. See [`LICENSE`](LICENSE).
   submodules in `extern/`. Their notices are in
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
-VST is a trademark of Steinberg Media Technologies GmbH.
+VST is a registered trademark of Steinberg Media Technologies GmbH.
 
 ## Modern INFINUITAR
 

@@ -3,7 +3,7 @@
 INFINUITAR Classic is MIT-licensed (see `LICENSE`). It is built with, and its binaries
 contain code from, the components below. Each keeps its own license.
 
-VST is a trademark of Steinberg Media Technologies GmbH.
+VST is a registered trademark of Steinberg Media Technologies GmbH.
 
 | Component | Version | License | Used for |
 |-----------|---------|---------|----------|
