@@ -52,6 +52,8 @@ private:
 
 	// The current normalised values. setState may run on another thread than process, so the
 	// values live here and the engine picks them up at the start of the next block.
+	static_assert (std::atomic<float>::is_always_lock_free,
+	               "process() reads these on the audio thread: they must not take a lock");
 	std::array<std::atomic<float>, classic::kNumParams> params;
 	classic::Engine engine;
 };
