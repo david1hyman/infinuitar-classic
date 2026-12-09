@@ -9,18 +9,21 @@
  */
 #ifndef __ShimmerClass__
 #define __ShimmerClass__
+#include <array>
+#include <cstdint>
 
 class ShimmerClass
 {
 public:
 	ShimmerClass();
-	~ShimmerClass();
+	void reset(uint32_t seed);
 	double createShimmerValue(void);
 
 protected:
-	double* shimmerInBuffer;
-	double* shimmerOutBuffer;
+	std::array<double, 10> shimmerInBuffer;
+	std::array<double, 10> shimmerOutBuffer;
 	double shimmerValue;
+	uint32_t rngState;	// xorshift32 state, never zero
 };
 
 #endif

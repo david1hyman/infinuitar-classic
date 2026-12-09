@@ -14,13 +14,34 @@
 #endif
 
 
-AddSynthClass::AddSynthClass(){};
+AddSynthClass::AddSynthClass()
+{
+	reset();
+}
 
-AddSynthClass::~AddSynthClass() 
-{ 
-	addShimmer->~ShimmerClass();
-	delete [] addSin;
-	delete [] shimmerValue;
+// Back to the freshly constructed state: nothing set, nothing playing.
+void AddSynthClass::reset()
+{
+	length = 0;
+	rTime = 0;
+	susTime = 0;
+	releaseCounter = 1;
+	releaseDenom = 1;
+	freeze = false;
+	isReleaseSet = false;
+	canRelease = false;
+	dontCheckRelease = false;
+	delta = ampScalar = doubleFs = asrScalar = 0.0;
+	numOfPartials = kNumPartials;
+	addSin.fill(0.0);
+	shimmerValue.fill(0.0);
+	dPhi.fill(0.0);
+	phi.fill(0.0);
+	partialScalar.fill(0.0);
+	filtInBuff.fill(0.0);
+	filtOutBuff.fill(0.0);
+	for (int i = 0; i < kNumPartials; i++)
+		addShimmer[i].reset(0x9E3779B9u * (i + 1));
 }
 
 void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double fs)
@@ -33,13 +54,11 @@ void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double f
 	delta     = deltaPhi;
 	ampScalar = amplitudeScalar;
 	doubleFs  = fs;
-	numOfPartials = 8;
+	numOfPartials = kNumPartials;
 	int i;
-	filtInBuff  = new double[10];
-	filtOutBuff = new double[10];
-	addSin = new double[numOfPartials];
-	dPhi   = new double[numOfPartials];
-	partialScalar = new double[numOfPartials];
+	filtInBuff.fill(0.0);
+	filtOutBuff.fill(0.0);
+	addSin.fill(0.0);
 	double tempPartScal [12] = {1.0, 0.5, 0.25, 0.25, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1};
 	for (i = 0; i < numOfPartials; i++)
 		partialScalar[i] = tempPartScal[i];
@@ -47,13 +66,12 @@ void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double f
 	for (i = 0; i < numOfPartials; i++) 
 		dPhi[i] = deltaPhi * (i + 1);
 	
-	phi	   = new double[numOfPartials];
+	phi.fill(0.0);
 	
-	addShimmer = new ShimmerClass[numOfPartials];
 	for (i = 0; i < numOfPartials; i++) 
-		addShimmer[i] = ShimmerClass();
+		addShimmer[i].reset(0x9E3779B9u * (i + 1));
 	
-	shimmerValue = new double[numOfPartials];
+	shimmerValue.fill(0.0);
 }
 
 void AddSynthClass::setSustainLength(int infinuitarLen) { length = infinuitarLen; }

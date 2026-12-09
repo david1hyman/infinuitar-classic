@@ -13,8 +13,11 @@ include(Catch)
 
 add_executable(classic_tests
     test_dspModules.cpp
+    test_voice.cpp
+    support/Signals.cpp
 )
 target_link_libraries(classic_tests PRIVATE classic_dsp Catch2::Catch2WithMain)
+target_include_directories(classic_tests PRIVATE support)
 target_compile_features(classic_tests PRIVATE cxx_std_17)
 if(APPLE)
     # Apple Silicon kills unsigned executables, and the SDK's build settings leave this one

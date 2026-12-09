@@ -15,24 +15,25 @@
 
 ShimmerClass::ShimmerClass()
 {
-	//inits
-	shimmerInBuffer = new double[10];
-	for(int i = 0; i < 10; i++)
-		shimmerInBuffer[i] = 0.0;
-
-	shimmerOutBuffer = new double[10];
-	for(int i = 0; i < 10; i++)
-		shimmerOutBuffer[i] = 0.0;
-	
-	shimmerValue = 0.0;	
+	reset(2463534242u);
 }
 
-ShimmerClass::~ShimmerClass() { }
+void ShimmerClass::reset(uint32_t seed)
+{
+	//inits
+	shimmerInBuffer.fill(0.0);
+	shimmerOutBuffer.fill(0.0);
+	shimmerValue = 0.0;
+	rngState = (seed != 0) ? seed : 2463534242u;	// xorshift32 must not start at zero
+}
 
 double ShimmerClass::createShimmerValue(void)
 {
-	double doubleRand = ((double)rand() / RAND_MAX) - .5;
-	shimmerValue =  iirFilter4thOrd(doubleRand, shimmerInBuffer, shimmerOutBuffer, 2);
+	// xorshift32: real-time safe, unlike rand()
+	rngState ^= rngState << 13;
+	rngState ^= rngState >> 17;
+	rngState ^= rngState << 5;
+	double doubleRand = ((double)rngState / 4294967296.0) - .5;	// [-0.5, 0.5)
+	shimmerValue =  iirFilter4thOrd(doubleRand, shimmerInBuffer.data(), shimmerOutBuffer.data(), 2);
 	return shimmerValue;	
 }
-

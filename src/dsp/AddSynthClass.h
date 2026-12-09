@@ -10,6 +10,7 @@
 #ifndef __AddSynthClass__
 #define __AddSynthClass__
 #include <ShimmerClass.h>
+#include <array>
 
 //#include <INFINUITAR.h>
 
@@ -18,7 +19,6 @@ class AddSynthClass
 {
 public:
 	AddSynthClass();
-	~AddSynthClass();
 	void	initInputs(double deltaPhi, double amplitudeScalar, double fs);
 	double	guitGenerator(int infinuitarCounter);
 	
@@ -31,6 +31,9 @@ public:
 	void	setReleaseLength(int release);
 	int		getReleaseLength(void);
 	int		releaseCount(void);
+	void	reset(void);
+
+	static constexpr int kNumPartials = 8;
 		
 protected:
 	int length;
@@ -47,14 +50,14 @@ protected:
 	double delta, ampScalar, doubleFs, asrScalar;
 	
 	int numOfPartials;
-	double* addSin;
-	double* shimmerValue;
-	double* dPhi;
-	double* phi;
-	double* partialScalar;
-	double* filtInBuff;
-	double* filtOutBuff;
-	ShimmerClass* addShimmer;
+	std::array<double, kNumPartials> addSin;
+	std::array<double, kNumPartials> shimmerValue;
+	std::array<double, kNumPartials> dPhi;
+	std::array<double, kNumPartials> phi;
+	std::array<double, kNumPartials> partialScalar;
+	std::array<double, 10> filtInBuff;
+	std::array<double, 10> filtOutBuff;
+	std::array<ShimmerClass, kNumPartials> addShimmer;
 };
 
 #endif
