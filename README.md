@@ -42,42 +42,12 @@ once.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    IN(["Guitar in<br/>(mono)"])
-
-    subgraph detect ["Pitch detection: once per note"]
-        direction TB
-        RMS["RMS gate<br/>10 ms window<br/>vs. Trigger Level"]
-        BP["Bandpass<br/>55–2205 Hz<br/>4th-order IIR"]
-        CAP["Capture 50 ms<br/>zero-pad to 4096"]
-        AC["FFT autocorrelation<br/>4096 points"]
-        PK["Peak pick<br/>main peak → next peak"]
-        F0["f0 = fs / lag<br/>doubled below 70 Hz"]
-        RMS -- "above" --> CAP
-        BP --> CAP
-        CAP --> AC --> PK --> F0
-    end
-
-    subgraph synth ["Synthesis: every sample"]
-        direction TB
-        ALLOC["Voice allocator<br/>first free of 30"]
-        V["Voice ×30<br/>8 partials + shimmer"]
-        DC["DC blocker ~5 Hz<br/>(added in 2026)"]
-        AM["AM chorus<br/>0.8 Hz + 1 Hz, depth 0.07"]
-        ALLOC --> V --> DC --> AM
-    end
-
-    MIX(("+"))
-    OUT(["Out L / Out R<br/>(identical)"])
-
-    IN --> RMS
-    IN --> BP
-    detect -- "f0, level" --> synth
-    synth --> MIX
-    IN -- "× Guitar Level (dry)" --> MIX
-    MIX -- "× Output Level" --> OUT
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/signal-flow-dark.svg">
+    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input feeds an RMS gate and a 55–2205 Hz bandpass; on an onset, 50 ms is captured, autocorrelated with a 4096-point FFT and peak-picked to find f0; the voice allocator starts one of 30 voices (8 partials plus shimmer), which pass through a DC blocker and an AM chorus and are mixed with the dry guitar to identical left and right outputs." width="560">
+  </picture>
+</p>
 
 **Gate.** The plugin keeps a running RMS of the last 10 ms of the raw input (`fs/100`
 samples). When it rises above Trigger Level, the detector starts listening. When it falls
@@ -116,18 +86,12 @@ channels.
 
 ### A voice's life
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Idle
-    Idle --> Attack: pitch detected, voice free
-    Attack --> Sustain: after 100 ms
-    Sustain --> Release: Sustain Time reached, Hold off
-    Sustain --> Hold: Sustain Time reached, Hold on
-    Hold --> Release: Hold switched off
-    Release --> Hold: Hold switched on
-    Release --> Idle: after Release Time
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/voice-lifecycle-dark.svg">
+    <img src="docs/diagrams/voice-lifecycle-light.svg" alt="Voice lifecycle: Idle, then Attack (100 ms) when a pitch is detected, then Sustain; when Sustain Time is reached the voice goes to Release, or to Hold if Hold is on; Hold and Release switch with the Hold control; after Release Time the voice is Idle again." width="360">
+  </picture>
+</p>
 
 - **Attack:** a linear ramp from silence to the voice's level over 100 ms (`fs/10` samples).
 - **Sustain:** full level until Sustain Time (0–30 s) has passed, counted from when the
@@ -229,6 +193,9 @@ file.
 Each has a matching build and test preset. A `macos-dev` build also installs its
 sanitizer-built Audio Unit, which a DAW can't load; rebuild `macos-release` before using
 the AU.
+
+The diagrams above are Mermaid sources in `docs/diagrams/*.mmd`, rendered to the committed
+SVGs by `scripts/render-diagrams.sh` (needs Node.js).
 
 ## What changed from 2011
 

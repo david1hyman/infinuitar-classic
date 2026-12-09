@@ -1,0 +1,12 @@
+%% Copyright (c) 2011, 2026 David Hyman
+%% SPDX-License-Identifier: MIT
+%% Rendered to voice-lifecycle-{light,dark}.svg by scripts/render-diagrams.sh
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Attack: pitch detected,<br/>voice free
+    Attack --> Sustain: after 100 ms
+    Sustain --> Release: Sustain Time reached,<br/>Hold off
+    Sustain --> Hold: Sustain Time reached,<br/>Hold on
+    Hold --> Release: Hold switched off
+    Release --> Hold: Hold switched on
+    Release --> Idle: after Release Time
