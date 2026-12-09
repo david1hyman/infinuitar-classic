@@ -9,10 +9,13 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <vector>
 
+#include "Signals.h"
 #include "dspModules.h"
 
 using Catch::Matchers::WithinAbs;
@@ -84,6 +87,42 @@ TEST_CASE("dspModules: peak pickers return -1 when there is no peak", "[dspModul
     for (int i = 0; i < 4096; ++i) buf[i] = 1.0f - (float)i / 4095.0f;
     REQUIRE(nextPeak(buf.data(), 0, 4096) == -1);
     REQUIRE(findFirstPeak(buf.data(), 4096) == -1);
+}
+
+TEST_CASE("dspModules: peak pickers on seeded noise", "[dspModules]")
+{
+    const int N = 4096;
+    // A clear peak, written over the noise: rises to 1.0 at `top`, then falls.
+    const float bump[] = { 0.5f, 0.7f, 0.8f, 0.9f, 1.0f, 0.9f, 0.8f, 0.7f, 0.5f };
+    const int bumpTop = 4;
+    auto withBump = [&](std::vector<float> buf, int top) {
+        for (int k = 0; k < 9; ++k) buf[top - bumpTop + k] = bump[k];
+        return buf;
+    };
+
+    for (std::uint32_t seed : { 1u, 2u, 3u, 0x1BADB002u })
+    {
+        CAPTURE(seed);
+        // Noise stays inside +-0.3: below both pickers' thresholds (0.35 and 0.6).
+        const std::vector<float> noise = whiteNoise(N, 0.3f, seed);
+        REQUIRE(*std::max_element(noise.begin(), noise.end()) < 0.3f);
+        REQUIRE(*std::min_element(noise.begin(), noise.end()) >= -0.3f);
+
+        // No peak: noise alone never reaches the threshold.
+        std::vector<float> buf = noise;
+        REQUIRE(findFirstPeak(buf.data(), N) == -1);
+        REQUIRE(nextPeak(buf.data(), 0, N) == -1);
+
+        // One clear peak: maxPeak and findFirstPeak find its top.
+        buf = withBump(noise, 2500);
+        REQUIRE(maxPeak(buf.data(), N) == 2500);
+        REQUIRE(findFirstPeak(buf.data(), N) == 2500);
+
+        // Two peaks: nextPeak, started at the first, finds the second.
+        buf = withBump(withBump(noise, 1000), 3000);
+        REQUIRE(nextPeak(buf.data(), 1000, N) == 3000);
+        REQUIRE(findFirstPeak(buf.data(), N) == 1000);
+    }
 }
 
 TEST_CASE("dspModules: fastAutoCorrelation reuses one FFT object", "[dspModules]")

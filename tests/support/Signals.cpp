@@ -35,6 +35,19 @@ std::vector<float> silence(double fs, double seconds)
     return std::vector<float>(static_cast<std::size_t>(seconds * fs), 0.0f);
 }
 
+std::vector<float> whiteNoise(int n, float amp, std::uint32_t seed)
+{
+    std::vector<float> out(static_cast<std::size_t>(n > 0 ? n : 0));
+    std::uint32_t state = seed;
+    for (float& x : out)
+    {
+        state = state * 1664525u + 1013904223u;          // Numerical Recipes LCG
+        const double u = (state >> 8) / 16777216.0;       // top 24 bits: [0, 1)
+        x = static_cast<float>((2.0 * u - 1.0) * amp);
+    }
+    return out;
+}
+
 void append(std::vector<float>& dst, const std::vector<float>& src)
 {
     dst.insert(dst.end(), src.begin(), src.end());
