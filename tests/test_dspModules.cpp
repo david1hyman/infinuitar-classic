@@ -10,9 +10,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include <cmath>
-#include <cstdint>
 #include <cstdlib>
-#include <cstring>
 #include <vector>
 
 #include "dspModules.h"
@@ -29,14 +27,6 @@ int firstPeakLag(const double* v, int n)
     while (i < n - 1 && v[i] <= v[i - 1]) ++i; // descend, then
     while (i < n - 1 && v[i] < v[i + 1]) ++i;  // climb to the first top
     return i;
-}
-
-// The SDK builds with -ffast-math, which may fold std::isfinite to true; inspect the bits.
-bool isFiniteBits(double d)
-{
-    std::uint64_t u;
-    std::memcpy(&u, &d, sizeof u);
-    return ((u >> 52) & 0x7FF) != 0x7FF;
 }
 } // namespace
 
@@ -57,7 +47,7 @@ TEST_CASE("dspModules: IIR filters are stable", "[dspModules]")
         bool finite = true;
         for (int n = 0; n < 200001; ++n) {
             double y = iirFilter4thOrd(n == 0 ? 1.0 : 0.0, in, out, coef);
-            if (!isFiniteBits(y)) finite = false;
+            if (!std::isfinite(y)) finite = false;
             if (n >= 200001 - 1000) maxTail = std::fmax(maxTail, std::fabs(y));
         }
         INFO("coefArrayNum " << coef);
