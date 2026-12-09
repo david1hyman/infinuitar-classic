@@ -7,7 +7,8 @@
 
 namespace infinuitar {
 
-// VST3 edit controller. No parameters yet; the host's generic UI will show them.
+// VST3 edit controller: the 7 parameters of the 2011 plug-in, with its display strings.
+// No editor; the host's generic UI shows them.
 class Controller : public Steinberg::Vst::EditControllerEx1
 {
 public:
@@ -17,6 +18,7 @@ public:
 	}
 
 	Steinberg::tresult PLUGIN_API initialize (Steinberg::FUnknown* context) SMTG_OVERRIDE;
+	Steinberg::tresult PLUGIN_API setComponentState (Steinberg::IBStream* state) SMTG_OVERRIDE;
 };
 
 } // namespace infinuitar

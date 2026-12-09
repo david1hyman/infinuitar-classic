@@ -3,12 +3,26 @@
 
 #pragma once
 
+#include "Engine.h"
+#include "Params.h"
+
 #include "public.sdk/source/vst/vstaudioeffect.h"
+
+#include <array>
+#include <atomic>
 
 namespace infinuitar {
 
-// VST3 audio processor: 1 mono input, 1 stereo output.
-// For now it copies the input to both outputs.
+// State blob written by Processor::getState and read by setState and
+// Controller::setComponentState: int32 version, then kNumParams floats (normalised, ParamId
+// order), little-endian.
+constexpr Steinberg::int32 kStateVersion = 1;
+
+// Reads a state blob into values. Returns false, leaving values untouched, on a null stream,
+// an unknown version, a short read, or a value outside [0, 1].
+bool readState (Steinberg::IBStream* state, std::array<float, classic::kNumParams>& values);
+
+// VST3 audio processor: 1 mono input, 1 stereo output, running classic::Engine.
 class Processor : public Steinberg::Vst::AudioEffect
 {
 public:
@@ -24,7 +38,22 @@ public:
 	                                                  Steinberg::int32 numIns,
 	                                                  Steinberg::Vst::SpeakerArrangement* outputs,
 	                                                  Steinberg::int32 numOuts) SMTG_OVERRIDE;
+	Steinberg::tresult PLUGIN_API setupProcessing (Steinberg::Vst::ProcessSetup& newSetup) SMTG_OVERRIDE;
+	Steinberg::tresult PLUGIN_API setActive (Steinberg::TBool state) SMTG_OVERRIDE;
 	Steinberg::tresult PLUGIN_API process (Steinberg::Vst::ProcessData& data) SMTG_OVERRIDE;
+	Steinberg::uint32 PLUGIN_API getTailSamples () SMTG_OVERRIDE;
+
+	Steinberg::tresult PLUGIN_API setState (Steinberg::IBStream* state) SMTG_OVERRIDE;
+	Steinberg::tresult PLUGIN_API getState (Steinberg::IBStream* state) SMTG_OVERRIDE;
+
+private:
+	// Copies any value in params that differs from the engine's into the engine.
+	void syncEngineParameters ();
+
+	// The current normalised values. setState may run on another thread than process, so the
+	// values live here and the engine picks them up at the start of the next block.
+	std::array<std::atomic<float>, classic::kNumParams> params;
+	classic::Engine engine;
 };
 
 } // namespace infinuitar

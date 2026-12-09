@@ -4,16 +4,49 @@
 #include "Processor.h"
 #include "ids.h"
 
-#include <cstring>
+#include "base/source/fstreamer.h"
+#include "pluginterfaces/vst/ivstparameterchanges.h"
+
+#include <algorithm>
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
 
 namespace infinuitar {
 
+namespace {
+
+// Host values should be in [0, 1]; NaN becomes 0.
+float clampNormalised (ParamValue v)
+{
+	return static_cast<float> (std::min (1.0, std::max (0.0, v)));
+}
+
+} // namespace
+
+bool readState (IBStream* state, std::array<float, classic::kNumParams>& values)
+{
+	if (!state)
+		return false;
+	IBStreamer streamer (state, kLittleEndian);
+	int32 version = 0;
+	if (!streamer.readInt32 (version) || version != kStateVersion)
+		return false;
+	std::array<float, classic::kNumParams> read {};
+	for (float& v : read)
+	{
+		if (!streamer.readFloat (v) || !(v >= 0.0f && v <= 1.0f))
+			return false;
+	}
+	values = read;
+	return true;
+}
+
 Processor::Processor ()
 {
 	setControllerClass (kControllerUID);
+	for (int id = 0; id < classic::kNumParams; ++id)
+		params[id].store (classic::paramInfo (static_cast<classic::ParamId> (id)).defaultNormalised);
 }
 
 tresult PLUGIN_API Processor::initialize (FUnknown* context)
@@ -37,38 +70,116 @@ tresult PLUGIN_API Processor::setBusArrangements (SpeakerArrangement* inputs, in
 	return kResultFalse;
 }
 
+tresult PLUGIN_API Processor::setupProcessing (ProcessSetup& newSetup)
+{
+	// Not called while processing, so the engine may allocate here.
+	if (canProcessSampleSize (newSetup.symbolicSampleSize) != kResultTrue)
+		return kResultFalse;
+	if (!engine.prepare (newSetup.sampleRate))
+		return kResultFalse;
+	syncEngineParameters ();
+	return AudioEffect::setupProcessing (newSetup);
+}
+
+tresult PLUGIN_API Processor::setActive (TBool state)
+{
+	if (state)
+	{
+		syncEngineParameters ();
+		engine.reset ();
+	}
+	return AudioEffect::setActive (state);
+}
+
+uint32 PLUGIN_API Processor::getTailSamples ()
+{
+	// A held voice sounds for as long as Hold stays on, so never stop calling process on silence.
+	return kInfiniteTail;
+}
+
+void Processor::syncEngineParameters ()
+{
+	for (int id = 0; id < classic::kNumParams; ++id)
+	{
+		const auto pid = static_cast<classic::ParamId> (id);
+		const float v = params[id].load (std::memory_order_relaxed);
+		if (engine.getParameter (pid) != v)
+			engine.setParameter (pid, v);
+	}
+}
+
 tresult PLUGIN_API Processor::process (ProcessData& data)
 {
+	// Parameter changes: the last point of each queue, applied at block start (sample-accurate
+	// automation is not needed).
+	if (IParameterChanges* changes = data.inputParameterChanges)
+	{
+		const int32 numQueues = changes->getParameterCount ();
+		for (int32 i = 0; i < numQueues; ++i)
+		{
+			IParamValueQueue* queue = changes->getParameterData (i);
+			if (!queue)
+				continue;
+			const ParamID id = queue->getParameterId ();
+			const int32 numPoints = queue->getPointCount ();
+			if (id >= static_cast<ParamID> (classic::kNumParams) || numPoints <= 0)
+				continue;
+			int32 sampleOffset = 0;
+			ParamValue value = 0.0;
+			if (queue->getPoint (numPoints - 1, sampleOffset, value) == kResultTrue)
+				params[id].store (clampNormalised (value), std::memory_order_relaxed);
+		}
+	}
+	syncEngineParameters ();
+
 	// Parameter-only or flush calls: nothing to do with the buffers.
-	if (data.numSamples <= 0 || data.numOutputs == 0)
+	if (data.numSamples <= 0 || data.numOutputs == 0 || !data.outputs)
 		return kResultOk;
 
 	AudioBusBuffers& out = data.outputs[0];
-	if (out.numChannels < 2)
+	if (out.numChannels < 2 || !out.channelBuffers32)
 		return kResultOk;
 
-	const auto numSamples = static_cast<size_t> (data.numSamples);
-	const size_t numBytes = numSamples * sizeof (Sample32);
 	Sample32* outL = out.channelBuffers32[0];
 	Sample32* outR = out.channelBuffers32[1];
-
-	const Sample32* in = (data.numInputs > 0 && data.inputs[0].numChannels > 0)
-	                         ? data.inputs[0].channelBuffers32[0]
-	                         : nullptr;
-	if (!in)
-	{
-		std::memset (outL, 0, numBytes);
-		std::memset (outR, 0, numBytes);
-		out.silenceFlags = 0x3;
+	if (!outL)
+		std::swap (outL, outR);	// the engine needs a first channel; outR may be null
+	if (!outL)
 		return kResultOk;
+
+	const Sample32* in = nullptr;
+	if (data.numInputs > 0 && data.inputs && data.inputs[0].numChannels > 0 &&
+	    data.inputs[0].channelBuffers32)
+		in = data.inputs[0].channelBuffers32[0];
+
+	// With no input the engine writes silence.
+	engine.process (in, outL, outR, data.numSamples);
+	out.silenceFlags = in ? 0 : 0x3;
+	return kResultOk;
+}
+
+tresult PLUGIN_API Processor::setState (IBStream* state)
+{
+	std::array<float, classic::kNumParams> values {};
+	if (!readState (state, values))
+		return kResultFalse;
+	for (int id = 0; id < classic::kNumParams; ++id)
+		params[id].store (values[id], std::memory_order_relaxed);
+	return kResultOk;
+}
+
+tresult PLUGIN_API Processor::getState (IBStream* state)
+{
+	if (!state)
+		return kResultFalse;
+	IBStreamer streamer (state, kLittleEndian);
+	if (!streamer.writeInt32 (kStateVersion))
+		return kResultFalse;
+	for (int id = 0; id < classic::kNumParams; ++id)
+	{
+		if (!streamer.writeFloat (params[id].load (std::memory_order_relaxed)))
+			return kResultFalse;
 	}
-
-	if (outL != in)
-		std::memcpy (outL, in, numBytes);
-	if (outR != in)
-		std::memcpy (outR, in, numBytes);
-
-	out.silenceFlags = (data.inputs[0].silenceFlags & 0x1) ? 0x3 : 0;
 	return kResultOk;
 }
 

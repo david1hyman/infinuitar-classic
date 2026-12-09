@@ -16,6 +16,7 @@ smtg_add_vst3plugin(InfinuitarClassic
 target_link_libraries(InfinuitarClassic
     PRIVATE
         sdk
+        classic_dsp
 )
 
 # projectversion.h, generated from project(VERSION ...) and included by version.h.
