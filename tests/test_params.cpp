@@ -86,3 +86,24 @@ TEST_CASE("params: unparseable text is rejected", "[params]")
     REQUIRE(paramFromString(kVolume, "-oo", v));
     REQUIRE(v == 0.0f);
 }
+
+TEST_CASE("params: huge seconds text clamps without overflow", "[params]")
+{
+    // Host text far outside the range used to reach an int cast of floor(-1e300): UB.
+    float v = -1.0f;
+    REQUIRE(paramFromString(kLength, "-1e300", v));
+    REQUIRE(v == 0.0f);
+    REQUIRE(paramToString(kLength, v) == "0");
+
+    v = -1.0f;
+    REQUIRE(paramFromString(kRelease, "1e300", v));
+    REQUIRE(v == 1.0f);
+    REQUIRE(paramToString(kRelease, v) == "10");
+
+    v = -1.0f;
+    REQUIRE(paramFromString(kRelease, "-1e300", v));
+    REQUIRE(v == 0.0f);
+    v = -1.0f;
+    REQUIRE(paramFromString(kLength, "1e300", v));
+    REQUIRE(v == 1.0f);
+}

@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -178,6 +179,66 @@ TEST_CASE("engine: engine processes zero samples", "[engine]")
     e.process(in.data(), L.data(), R.data(), -1);
     e.process(in.data(), L.data(), nullptr, 256);
     REQUIRE(allFinite(L));
+}
+
+TEST_CASE("engine: null input gives silence out", "[engine]")
+{
+    std::vector<float> L(256, 7.0f), R(256, 7.0f);
+
+    Engine e;
+    e.prepare(kFs);
+    e.process(nullptr, L.data(), R.data(), 256);
+    for (int n = 0; n < 256; ++n)
+        REQUIRE((L[n] == 0.0f && R[n] == 0.0f));
+
+    std::fill(L.begin(), L.end(), 7.0f);
+    e.process(nullptr, L.data(), nullptr, 256);  // outR may be null
+    for (int n = 0; n < 256; ++n)
+        REQUIRE(L[n] == 0.0f);
+
+    std::fill(L.begin(), L.end(), 7.0f);
+    std::fill(R.begin(), R.end(), 7.0f);
+    Engine unprepared;
+    unprepared.process(nullptr, L.data(), R.data(), 256);
+    for (int n = 0; n < 256; ++n)
+        REQUIRE((L[n] == 0.0f && R[n] == 0.0f));
+}
+
+TEST_CASE("engine: prepare ignores a bad sample rate", "[engine]")
+{
+    Engine e;
+    REQUIRE(e.prepare(kFs));
+    runEngine(e, pluckThenSilence(1.0));
+    REQUIRE(e.activeVoiceCount() == 1);
+    const double f0 = e.lastDetectedF0();
+    REQUIRE(f0 > 0.0);
+
+    for (double fs : { 0.0, -44100.0, std::nan(""), HUGE_VAL, -HUGE_VAL, 1e300,
+                       Engine::kMaxSampleRate * 2 })
+    {
+        CAPTURE(fs);
+        REQUIRE_FALSE(e.prepare(fs));
+        // still prepared at 44.1 kHz, voice and pitch untouched
+        REQUIRE(e.activeVoiceCount() == 1);
+        REQUIRE(e.lastDetectedF0() == f0);
+    }
+    const Out o = runEngine(e, silence(kFs, 0.5));
+    REQUIRE(allFinite(o.L));
+    REQUIRE(e.activeVoiceCount() == 1);
+    bool sounding = false;
+    for (float x : o.L)
+        if (std::fabs(x) > 1e-3f)
+            sounding = true;
+    REQUIRE(sounding);
+
+    // an engine that was never prepared stays unprepared: silence out
+    Engine unprepared;
+    REQUIRE_FALSE(unprepared.prepare(0.0));
+    REQUIRE_FALSE(unprepared.prepare(std::nan("")));
+    std::vector<float> in(256, 0.25f), L(256, 7.0f), R(256, 7.0f);
+    unprepared.process(in.data(), L.data(), R.data(), 256);
+    for (int n = 0; n < 256; ++n)
+        REQUIRE((L[n] == 0.0f && R[n] == 0.0f));
 }
 
 TEST_CASE("engine: engine survives sample-rate changes", "[engine]")

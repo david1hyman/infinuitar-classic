@@ -67,8 +67,12 @@ Engine::Engine()
 }
 
 //-----------------------------------------------------------------------------
-void Engine::prepare(double newSampleRate)
+bool Engine::prepare(double newSampleRate)
 {
+	// a bad rate would make the (long) cast below undefined and every rate-derived value garbage
+	if (!std::isfinite(newSampleRate) || newSampleRate <= 0.0 || newSampleRate > kMaxSampleRate)
+		return false;
+
 	// fix 5: 2011 read the sample rate once, in the constructor, before the host had set it
 	sampleRate = newSampleRate;
 	size       = (long)newSampleRate;
@@ -98,6 +102,7 @@ void Engine::prepare(double newSampleRate)
 
 	updateDerived();	// sTime and rTime are in samples
 	reset ();
+	return true;
 }
 
 //------------------------------------------------------------------------
@@ -204,12 +209,13 @@ double Engine::lastDetectedF0() const
 // was INFINUITAR::processReplacing
 void Engine::process(const float* in, float* outL, float* outR, int numSamples)
 {
-	if (numSamples <= 0 || in == nullptr || outL == nullptr)
+	if (numSamples <= 0)
 		return;
-	if (rmsBuffer.empty())
+	if (rmsBuffer.empty() || in == nullptr || outL == nullptr)
 	{
-		// not prepared yet: no buffers to work with
-		std::fill(outL, outL + numSamples, 0.0f);
+		// not prepared yet (no buffers to work with) or no input: silence
+		if (outL)
+			std::fill(outL, outL + numSamples, 0.0f);
 		if (outR)
 			std::fill(outR, outR + numSamples, 0.0f);
 		return;

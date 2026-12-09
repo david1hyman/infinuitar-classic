@@ -98,8 +98,11 @@ bool string2secs(const std::string& text, float scale, int (*toSeconds)(float), 
 	double secs;
 	if (!parseNumber(text, secs))
 		return false;
+	// clamp first: host text such as "-1e300" would overflow the int cast below (UB)
+	if (secs < 0.0) secs = 0.0;
+	if (secs > scale) secs = scale;
 	float v = clamp01((float)(secs / scale));
-	const int want = (int)std::floor(secs < scale ? secs : scale);
+	const int want = (int)std::floor(secs);
 	for (int k = 0; k < 4 && toSeconds(v) < want && v < 1.0f; k++)
 		v = std::nextafter(v, 1.0f);
 	normalisedOut = v;

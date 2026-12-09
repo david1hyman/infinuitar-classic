@@ -25,15 +25,18 @@ class Engine
 public:
 	static constexpr int kNumVoices = 30;
 	static constexpr int kFftLen = 4096;
+	static constexpr double kMaxSampleRate = 1536000.0;	// 8 x 192 kHz
 
 	Engine();										// allocates nothing sample-rate dependent
-	void prepare(double sampleRate);				// all allocation happens here; calls reset()
+	// All allocation happens here; calls reset(). A sample rate that is not finite, <= 0 or above
+	// kMaxSampleRate is rejected: returns false and leaves the engine exactly as it was.
+	bool prepare(double sampleRate);
 	void reset();									// silence every voice and clear all state; no allocation
 	void setParameter(ParamId id, float normalised);	// also recomputes derived values (fix 1)
 	float getParameter(ParamId id) const;			// the stored normalised value, unchanged
 
 	// in and outL must hold numSamples floats (in == outL is fine); outR may be null.
-	// numSamples <= 0 does nothing. Before prepare() the output is silence.
+	// numSamples <= 0 does nothing. Before prepare(), or with in == nullptr, the output is silence.
 	void process(const float* in, float* outL, float* outR, int numSamples);
 
 	int activeVoiceCount() const;
