@@ -71,9 +71,10 @@ sample rate, run the plugin at 44.1 or 48 kHz.
   aliasing, so a strong upper partial can pull the result up an octave or more.
 - **The FFT autocorrelation is not a true power spectrum.** The original's
   `fastAutoCorrelation` builds the imaginary part of each bin with a `2ab`
-  term, which is not what a textbook power spectrum does. In practice the peak lag still matches a
-  naive time-domain autocorrelation (lag 401 for a 110 Hz sawtooth at
-  44.1 kHz), so pitch results are fine. It is a curiosity, not a bug.
+  term, which is not what a textbook power spectrum does. In practice the
+  peak lag still matches a naive time-domain autocorrelation (lag 401 for a
+  110 Hz sawtooth at 44.1 kHz), so pitch results are fine. It is a
+  curiosity, not a bug.
 
 ## Voices and timing
 
