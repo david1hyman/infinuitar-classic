@@ -12,7 +12,11 @@
 # Usage: scripts/release-macos.sh [--dry-run] [--ci-branch BRANCH]
 #   --dry-run           Do everything except the Developer ID / notary preflight, Developer ID
 #                       signing, notarization and stapling. Bundles stay ad-hoc signed and the
-#                       .pkg is unsigned: test artifacts only, never publish them.
+#                       .pkg is unsigned: test artifacts only, never publish them. They go to
+#                       dist-dry-run/ (same four file names); dist/ is never touched.
+#
+# dist/ only ever holds the output of a real run that passed every check: a real run deletes
+# dist/ as soon as the preflight passes and recreates it only after the last check.
 #   --ci-branch BRANCH  Take the Linux tarball from the latest successful ci.yml run on
 #                       BRANCH (default: main).
 #
@@ -32,6 +36,7 @@ set -euo pipefail
 prog=release-macos
 usage() {
   echo "usage: $0 [--dry-run] [--ci-branch BRANCH]" >&2
+  echo "  real run: signed + notarized release in dist/; --dry-run: unsigned test build in dist-dry-run/" >&2
   exit 2
 }
 fail() { echo "$prog: FAILED: $*" >&2; exit 1; }
@@ -75,10 +80,13 @@ zip_name="$base-macOS.zip"
 linux_name="$base-linux-x86_64.tar.gz"
 sums_name="SHA256SUMS.txt"
 
+# Dry-run output never goes to dist/, so unsigned files can't be mistaken for a release.
 if [ "$dry_run" -eq 1 ]; then
-  echo "$prog $version: DRY RUN (no Developer ID signing, no notarization)"
+  dest=dist-dry-run
+  echo "$prog $version: DRY RUN (no Developer ID signing, no notarization) -> $dest/"
 else
-  echo "$prog $version: release run"
+  dest=dist
+  echo "$prog $version: release run -> $dest/"
 fi
 
 # ---------------------------------------------------------------------------------------
@@ -190,6 +198,11 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   warn "the working tree has uncommitted changes (allowed in a dry run)"
 fi
 echo "commit: $head_sha ($(git rev-parse --abbrev-ref HEAD))"
+if [ "$dry_run" -eq 0 ] && [ -e dist ]; then
+  # Preflight passed: drop any earlier release so a failed run leaves no dist/ at all.
+  echo "removing the previous dist/"
+  rm -rf dist
+fi
 
 stage=$(mktemp -d -t infinuitar-release)
 trap 'rm -rf "$stage"' EXIT
@@ -444,7 +457,7 @@ if [ "$appledouble" -gt 0 ]; then
   warn "the .pkg payload stores extended attributes for $appledouble files (._ entries)," \
     "most likely com.apple.provenance, which macOS adds to files written by some apps and" \
     "xattr cannot remove. It is outside the code signature (verified above). List them with:" \
-    "pkgutil --expand dist/$pkg_name /tmp/x && lsbom -s /tmp/x/au.pkg/Bom | grep /._"
+    "pkgutil --expand $dest/$pkg_name /tmp/x && lsbom -s /tmp/x/au.pkg/Bom | grep /._"
 fi
 grep -q 'hostArchitectures="arm64,x86_64"' "$expanded/Distribution" || fail "Distribution lacks hostArchitectures"
 grep -q '<os-version min="12.0"/>' "$expanded/Distribution" || fail "Distribution lacks the macOS 12.0 minimum"
@@ -473,22 +486,23 @@ if [ "$dry_run" -eq 0 ]; then
     || fail "$pkg_name is not trusted by the Apple notary service"
 fi
 
-# Publish into dist/ only now, so a failed run never leaves a partial dist/.
-rm -rf dist
-mv "$out" dist
+# Move the files into $dest/ only now, so a failed run never leaves a partial one.
+rm -rf "$dest"
+mv "$out" "$dest"
 
-step "dist/"
-ls -l dist
-cat "dist/$sums_name"
+step "$dest/"
+ls -l "$dest"
+cat "$dest/$sums_name"
 echo
 if [ "$dry_run" -eq 1 ]; then
   echo "=================================================================================="
-  echo " DRY RUN — artifacts are NOT signed or notarized. Do not publish them."
-  echo " Bundles are ad-hoc signed; the .pkg is unsigned. Linux tarball: $run_url"
+  echo " DRY RUN — artifacts in $dest/ are NOT signed or notarized. Do not publish them."
+  echo " Bundles are ad-hoc signed; the .pkg is unsigned. dist/ was not touched."
+  echo " Linux tarball: $run_url"
   echo "=================================================================================="
 else
   echo "=================================================================================="
-  echo " Release $version: signed, notarized, stapled and verified. Nothing was published."
+  echo " Release $version in $dest/: signed, notarized, stapled and verified. Nothing was published."
   echo " Linux tarball: $run_url"
   echo "=================================================================================="
 fi

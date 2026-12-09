@@ -4,3 +4,4 @@ build*/
 *.mode1*
 xcuserdata/
 dist/
+dist-dry-run/
