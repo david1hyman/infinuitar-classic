@@ -32,9 +32,11 @@ jobs:
         run: bash scripts/check-provenance.sh
 
   macos:
-    # macos-latest jobs were never picked up (GitHub: "not acquired by Runner of type
-    # hosted", macOS arm64 capacity constraints). macos-26 is the newer image.
-    runs-on: macos-26
+    # macos-latest and macos-26 (arm64) jobs were never picked up on 2026-12-09
+    # (GitHub: "not acquired by Runner of type hosted", macOS arm64 capacity
+    # constraints). The Intel image builds the same universal binary; its tests and
+    # auval exercise the x86_64 slice. Switch back to an arm64 image when it schedules.
+    runs-on: macos-15-intel
     env:
       VST3_BIN: "build/macos-release/VST3/Release/INFINUITAR Classic.vst3/Contents/MacOS/INFINUITAR Classic"
       AU_BIN: "build/macos-release/VST3/Release/INFINUITAR Classic.component/Contents/MacOS/INFINUITAR Classic"
