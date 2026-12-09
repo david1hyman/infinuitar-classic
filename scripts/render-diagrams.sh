@@ -19,5 +19,11 @@ for src in docs/diagrams/*.mmd; do
   base="${src%.mmd}"
   npx -y "$cli" -q -i "$src" -o "$base-light.svg" -t default -b transparent -c "$cfg"
   npx -y "$cli" -q -i "$src" -o "$base-dark.svg" -t dark -b transparent -c "$cfg"
+  # mermaid-cli writes width="100%" and no height, which some viewers (GitHub's
+  # mobile app among them) draw at a tiny default size. Give each SVG its real size.
+  for svg in "$base-light.svg" "$base-dark.svg"; do
+    perl -0pi -e 's{<svg id="my-svg" width="100%"(.*?) style="max-width: [^;"]*;?\s*(.*?)" viewBox="0 0 ([\d.]+) ([\d.]+)"}{sprintf(q{<svg id="my-svg" width="%d" height="%d"%s style="%s" viewBox="0 0 %s %s"}, $3+0.5, $4+0.5, $1, $2, $3, $4)}se' "$svg"
+    grep -q '<svg id="my-svg" width="[0-9]*" height="[0-9]*"' "$svg" || { echo "could not size $svg" >&2; exit 1; }
+  done
   echo "rendered $base-{light,dark}.svg"
 done

@@ -14,8 +14,8 @@ A VST®3 and Audio Unit (AUv2) effect for macOS, and a VST3 effect for Linux. It
 
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/VST_Compatible_Logo_Steinberg_with_TM_negative.svg">
-    <img src="docs/assets/VST_Compatible_Logo_Steinberg_with_TM.svg" alt="VST Compatible logo. VST is a registered trademark of Steinberg Media Technologies GmbH." width="120">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/VST_Compatible_Logo_Steinberg_with_TM_negative.png">
+    <img src="docs/assets/VST_Compatible_Logo_Steinberg_with_TM.png" alt="VST Compatible logo. VST is a registered trademark of Steinberg Media Technologies GmbH." width="120">
   </picture>
 </p>
 
