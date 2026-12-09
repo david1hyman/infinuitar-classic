@@ -107,3 +107,54 @@ TEST_CASE("params: huge seconds text clamps without overflow", "[params]")
     REQUIRE(paramFromString(kLength, "1e300", v));
     REQUIRE(v == 1.0f);
 }
+
+TEST_CASE("params: typed text may carry the parameter's unit", "[params]")
+{
+    struct Ok { ParamId id; const char* text; const char* shows; };
+    const Ok accepted[] = {
+        { kVolume,  "-6 dB",     "-6.00" },
+        { kVolume,  "-6dB",      "-6.00" },
+        { kVolume,  "  -6  db ", "-6.00" },
+        { kGuitAmp, "-12 DB",    "-12.00" },
+        { kTrigger, "-20 dB",    "-20.00" },
+        { kVolume,  "-oo dB",    "-oo" },
+        { kLength,  "5 s",       "5" },
+        { kLength,  "5 secs",    "5" },
+        { kLength,  "5sec",      "5" },
+        { kLength,  "12 SECS",   "12" },
+        { kRelease, "3 s",       "3" },
+        { kRelease, " 7 secs ",  "7" },
+    };
+    for (const Ok& c : accepted)
+    {
+        CAPTURE(c.id, c.text);
+        float v = -1.0f;
+        REQUIRE(paramFromString(c.id, c.text, v));
+        REQUIRE(paramToString(c.id, v) == c.shows);
+    }
+
+    struct Bad { ParamId id; const char* text; };
+    const Bad rejected[] = {
+        { kVolume,  "abc" },
+        { kVolume,  "5 xyz" },
+        { kVolume,  "-6 secs" },
+        { kVolume,  "-6 dB dB" },
+        { kVolume,  "dB" },
+        { kVolume,  "-oo xyz" },
+        { kLength,  "5 xyz" },
+        { kLength,  "5 dB" },
+        { kLength,  "5 s s" },
+        { kLength,  "s" },
+        { kRelease, "abc" },
+        { kRelease, "3 ms" },
+        { kBypass,  "1 dB" },
+        { kHold,    "hold secs" },
+    };
+    for (const Bad& c : rejected)
+    {
+        CAPTURE(c.id, c.text);
+        float v = 0.5f;
+        REQUIRE_FALSE(paramFromString(c.id, c.text, v));
+        REQUIRE(v == 0.5f);
+    }
+}

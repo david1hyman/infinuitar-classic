@@ -65,14 +65,42 @@ std::string trim(const std::string& text)
 	return text.substr(b, e - b);
 }
 
-bool parseNumber(const std::string& text, double& out)
+// Unit text a user may type after a number (any case), per kind of parameter. nullptr-terminated.
+const char* const kDBUnits[] = { "dB", nullptr };
+const char* const kSecsUnits[] = { "secs", "sec", "s", nullptr };
+
+bool equalsIgnoreCase(const std::string& a, const char* b)
+{
+	std::size_t i = 0;
+	for (; i < a.size() && b[i] != '\0'; i++)
+		if (std::tolower((unsigned char)a[i]) != std::tolower((unsigned char)b[i]))
+			return false;
+	return i == a.size() && b[i] == '\0';
+}
+
+// rest is empty (after trimming) or one of units.
+bool isEmptyOrUnit(const std::string& rest, const char* const* units)
+{
+	const std::string u = trim(rest);
+	if (u.empty())
+		return true;
+	for (; *units; units++)
+		if (equalsIgnoreCase(u, *units))
+			return true;
+	return false;
+}
+
+// A number, optionally followed by one of units ("-6 dB", "5s", "5 SECS").
+bool parseNumber(const std::string& text, const char* const* units, double& out)
 {
 	const std::string t = trim(text);
 	if (t.empty())
 		return false;
 	char* end = nullptr;
 	const double v = std::strtod(t.c_str(), &end);
-	if (end != t.c_str() + t.size() || !std::isfinite(v))
+	if (end == t.c_str() || !std::isfinite(v))
+		return false;
+	if (!isEmptyOrUnit(std::string(end), units))
 		return false;
 	out = v;
 	return true;
@@ -80,13 +108,14 @@ bool parseNumber(const std::string& text, double& out)
 
 bool string2dB(const std::string& text, float& normalisedOut)
 {
-	if (trim(text) == "-oo")
+	const std::string t = trim(text);
+	if (t.compare(0, 3, "-oo") == 0 && isEmptyOrUnit(t.substr(3), kDBUnits))
 	{
 		normalisedOut = 0.0f;
 		return true;
 	}
 	double dB;
-	if (!parseNumber(text, dB))
+	if (!parseNumber(text, kDBUnits, dB))
 		return false;
 	normalisedOut = clamp01((float)std::pow(10.0, dB / 20.0));
 	return true;
@@ -96,7 +125,7 @@ bool string2dB(const std::string& text, float& normalisedOut)
 bool string2secs(const std::string& text, float scale, int (*toSeconds)(float), float& normalisedOut)
 {
 	double secs;
-	if (!parseNumber(text, secs))
+	if (!parseNumber(text, kSecsUnits, secs))
 		return false;
 	// clamp first: host text such as "-1e300" would overflow the int cast below (UB)
 	if (secs < 0.0) secs = 0.0;
