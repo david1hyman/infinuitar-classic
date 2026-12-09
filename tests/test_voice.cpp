@@ -77,11 +77,16 @@ TEST_CASE("voice: initInputs twice does not leak or change partial count", "[voi
 
 TEST_CASE("voice: first sample after initInputs is deterministic", "[voice]")
 {
-    AddSynthClass a, b;
-    setUp(a, false);
-    setUp(b, false);
+    // A voice that has already played, then re-initialised with the same inputs, must sound
+    // exactly like a fresh one. Catches any state that initInputs forgets to zero.
+    AddSynthClass fresh, reused;
+    setUp(reused, false);
+    for (int n = 0; n < 5000; ++n)
+        reused.guitGenerator(n);
+    setUp(reused, false);
+    setUp(fresh, false);
     for (int n = 0; n < 1000; ++n)
-        REQUIRE(a.guitGenerator(n) == b.guitGenerator(n));
+        REQUIRE(reused.guitGenerator(n) == fresh.guitGenerator(n));
 }
 
 TEST_CASE("voice: shimmer is bounded and seeded", "[voice]")

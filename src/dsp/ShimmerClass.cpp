@@ -10,7 +10,6 @@
 #ifndef __ShimmerClass__
 #include "ShimmerClass.h"
 #endif
-#include <cstdlib>
 #include <dspModules.h>
 
 ShimmerClass::ShimmerClass()
