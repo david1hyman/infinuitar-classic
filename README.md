@@ -94,11 +94,11 @@ peak. The distance between the two peaks is one period: `f0 = fs / lag`. Anythin
 
 **Voices.** Each detected pitch takes the first free voice of 30. A voice is an additive
 synth: 8 harmonics (f0, 2·f0 … 8·f0) weighted 1, .5, .25, .25, .2, .1, .1, .1, at the
-input's RMS level at detection × 0.8, and the voice's output is scaled by 0.6. The "shimmer" is low-passed noise added to the 8th
-partial: uniform noise in [-0.5, 0.5] through a 4th-order Butterworth low-pass at 22 Hz
-(`butter(4, .001)`). The first seven partials get a constant 1 instead, which is a DC offset
-on the synth output; the DC blocker added in 2026 (`R = 1 - 2π·5/fs`) removes it before the
-AM stage.
+input's RMS level at detection × 0.8; the voice's output is then scaled by 0.6. The
+"shimmer" is low-passed noise added to the 8th partial: uniform noise in [-0.5, 0.5]
+through a 4th-order Butterworth low-pass at 22 Hz (`butter(4, .001)`). The first seven
+partials get a constant 1 instead, which is a DC offset on the synth output; the DC
+blocker added in 2026 (`R = 1 - 2π·5/fs`) removes it before the AM stage.
 
 **AM chorus.** The summed voices are multiplied by a slow wobble:
 `0.928 + 0.07 × (sin(2π·0.8·t) + 0.5·sin(2π·1·t))`, so the gain moves between about 0.82
