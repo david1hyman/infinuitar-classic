@@ -54,7 +54,7 @@ int	nextPeak(float *inBuffer, int maxPeakInd, int bufferLength)
 {
 	double previousTemp;
 	double temp;
-	int peakIndex;
+	int peakIndex = -1;//-1: no peak found
 	int flipper;
 	int i = 0;
 	if (inBuffer[maxPeakInd] < 0) 
@@ -68,13 +68,13 @@ int	nextPeak(float *inBuffer, int maxPeakInd, int bufferLength)
 		temp = inBuffer[i];
 		if (flipper * temp < 0) break;
 	}
-	for (i; i < bufferLength; i++) 
+	for (; i < bufferLength; i++) 
 	{
 		//search for a value greater than .6
 		temp = inBuffer[i];
 		if (flipper * temp > 0.6) break;
 	}
-	for (i; i < bufferLength; i++)
+	for (; i < bufferLength; i++)
 	{
 		previousTemp = temp;
 		temp = flipper * inBuffer[i];
@@ -93,7 +93,7 @@ int findFirstPeak(float *inBuffer, int bufferLength)
 {
 	double previousTemp;
 	double temp;
-	int peakIndex;
+	int peakIndex = -1;//-1: no peak found
 	int i = 0;
 	//start by looping through the autocorrelation values
 	for(i = 0; i < bufferLength; i++)
@@ -102,12 +102,12 @@ int findFirstPeak(float *inBuffer, int bufferLength)
 		//if the sign changes break and start looping again looking for value of .65(????)
 		if(temp < 0) break;
 	}
-	for(i; i < bufferLength; i++)
+	for(; i < bufferLength; i++)
 	{
 		temp = inBuffer[i];
 		if(temp > .35) break;
 	}
-	for(i; i < bufferLength; i++)
+	for(; i < bufferLength; i++)
 	{
 		previousTemp = temp;
 		temp = inBuffer[i];
@@ -137,9 +137,8 @@ void autoCorrelation(double * inBuffer, double *aCorrVals, int inBufferLength)
 	}
 }
 
-void fastAutoCorrelation(float* dftInArray, float* dftOutArray, float*dftAcorrArray, float* aCorrVals, int fftLen)
+void fastAutoCorrelation(ClassicFFT& fft_object, float* dftInArray, float* dftOutArray, float*dftAcorrArray, float* aCorrVals, int fftLen)
 {
-	ffft::FFTRealFixLen <12> fft_object;
 	int fftLenHalf = fftLen/2;
 	int i;
 	
