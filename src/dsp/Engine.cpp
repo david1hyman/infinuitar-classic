@@ -14,6 +14,7 @@
 
 #include <math.h>
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 #include "DenormalGuard.h"
@@ -397,7 +398,8 @@ void Engine::process(const float* in, float* outL, float* outR, int numSamples)
 				voiceArray[i].setReleaseLength(rTime);
 				voiceArray[i].setHold(hold);
 				thisAddSound = voiceArray[i].guitGenerator(infinuitarCnt[i]);//time step the synthesizer
-				infinuitarCnt[i]++;
+				if (infinuitarCnt[i] < INT_MAX)//fix 13: a held voice counted past INT_MAX (UB, then a blast)
+					infinuitarCnt[i]++;
 				addSound = addSound + thisAddSound;//accumulate the synthesizer output
 				releaseCounter = voiceArray[i].releaseCount();
 
