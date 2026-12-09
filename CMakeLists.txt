@@ -35,7 +35,7 @@ smtg_enable_vst3_sdk()
 
 # --- DSP library and tests -------------------------------------------------------
 enable_testing()
-# add_subdirectory(src/dsp)     # classic_dsp: the SDK-free core
+add_subdirectory(src/dsp)         # classic_dsp: the SDK-free core
 # add_subdirectory(tests)       # classic_tests: Catch2 unit tests for src/dsp
 
 # --- Plug-in (VST3 + AUv2) ------------------------------------------------------
