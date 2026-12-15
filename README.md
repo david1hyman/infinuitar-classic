@@ -7,38 +7,19 @@
 
 # INFINUITAR Classic
 
-**The 2011 original of INFINUITAR: infinite guitar sustain.**
+**INFINUITAR: infinite guitar sustain.**
 
-A VST®3 and Audio Unit (AUv2) effect for macOS, and a VST3 effect for Linux. It is the
-2011 plugin's own code, made stable and buildable on today's machines.
+INFINUITAR is my [thesis](link here) for my Music Technology master's degree from Tulane University.
+The original version was a VST2 audio effect. I've updated it to VST3 and AUv2 for MacOS and VST3 for Linux.
+Otherwise what you see here is the original code, made stable and buildable on today's audio plugin stacks.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/VST_Compatible_Logo_Steinberg_with_TM_negative.png">
-    <img src="docs/assets/VST_Compatible_Logo_Steinberg_with_TM.png" alt="VST Compatible logo. VST is a registered trademark of Steinberg Media Technologies GmbH." width="120">
-  </picture>
-</p>
-
-## The story
-
-<!-- DRAFT: David to rewrite -->
-I wrote INFINUITAR in 2011, before my software career had really started. It was a VST2
-plugin, and I didn't know how to link the SDK's headers into a project of my own, so the
-whole thing lived inside one of the sample folders of Steinberg's VST 2.4 SDK.
-
-In 2026, after a lot of searching, I found it again. It's where the modern INFINUITAR
-started, so the original deserved a home of its own: the same 2011 DSP, fixed only where it
-crashed, leaked or ignored a control, and built for the plugin formats people use today.
-<!-- /DRAFT -->
-
-Where it led: the modern INFINUITAR. <!-- LINK: modern INFINUITAR URL -->
+The future of INFINUITAR is here: https://infinuitar.com/
 
 ## What it does
 
-Play a note. INFINUITAR Classic detects its pitch and starts a synth voice at that pitch,
-which holds the note at full level for as long as you set (or indefinitely, with Hold on),
-then fades it out. Your dry guitar passes through underneath. Up to 30 notes can sound at
-once.
+Play a note. INFINUITAR detects its pitch and synthesizes a voice at that pitch, 
+runs it through an ASR envelop optionally holding __infinitely__ at the S or R stage.
+Your dry guitar passes through underneath. Up to 30 voices can sound at once.
 
 ## How it works
 
@@ -257,3 +238,11 @@ INFINUITAR Classic is where the modern INFINUITAR started. <!-- LINK: modern INF
 ## Status
 
 Archived. This is a historical release; no issues or PRs.
+
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/VST_Compatible_Logo_Steinberg_with_TM_negative.png">
+    <img src="docs/assets/VST_Compatible_Logo_Steinberg_with_TM.png" alt="VST Compatible logo. VST is a registered trademark of Steinberg Media Technologies GmbH." width="90">
+  </picture>
+</p>
