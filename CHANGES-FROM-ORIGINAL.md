@@ -19,6 +19,7 @@ INFINUITAR Classic is the 2011 VST2 plug-in, ported to VST3 and AUv2. The DSP is
 | 13 | Each voice's sample counter (`infinuitarCnt`) stops at `INT_MAX` instead of counting past it. Nothing else changes: the attack and sustain checks it feeds give the same answers at `INT_MAX`. | The counter is a signed `int` that keeps counting while a voice is held. It overflowed after about 3 hours of Hold at 192 kHz (13.5 hours at 44.1 kHz), which is undefined behaviour and in practice threw the voice back into its attack with a huge negative gain: a loud blast. |
 | — | The 16 identical "Init" programs are gone. | Host presets do this job. |
 | — | The Sustain parameter is named "Sustain Time" (was "Sustian Time"). | Typo. |
+| — | Besides mono in, the plug-in accepts a stereo input, summed to mono (`(L + R) / 2`). The Audio Unit declares 2-in/2-out as well as 1-in/2-out. | Ableton Live only hosts Audio Unit effects as stereo in, stereo out, so the mono-in AU failed to initialize there ("not compatible with Live"). |
 | — | Parameter values are formatted by the plug-in itself (dB with two decimals) instead of the VST 2.4 SDK's `dB2string`/`int2string`. | That SDK isn't used any more. |
 
 ## 2026 additions

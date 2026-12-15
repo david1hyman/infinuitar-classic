@@ -70,8 +70,10 @@ tresult PLUGIN_API Processor::initialize (FUnknown* context)
 tresult PLUGIN_API Processor::setBusArrangements (SpeakerArrangement* inputs, int32 numIns,
                                                   SpeakerArrangement* outputs, int32 numOuts)
 {
-	// Only mono in / stereo out.
-	if (numIns == 1 && numOuts == 1 && inputs[0] == SpeakerArr::kMono &&
+	// Mono or stereo in, stereo out. A stereo input is summed to mono: the 2011 plug-in was mono
+	// in, and Ableton Live only hosts Audio Unit effects as stereo in / stereo out.
+	if (numIns == 1 && numOuts == 1 &&
+	    (inputs[0] == SpeakerArr::kMono || inputs[0] == SpeakerArr::kStereo) &&
 	    outputs[0] == SpeakerArr::kStereo)
 		return AudioEffect::setBusArrangements (inputs, numIns, outputs, numOuts);
 	return kResultFalse;
@@ -84,6 +86,7 @@ tresult PLUGIN_API Processor::setupProcessing (ProcessSetup& newSetup)
 		return kResultFalse;
 	if (!engine.prepare (newSetup.sampleRate))
 		return kResultFalse;
+	monoIn.assign (static_cast<size_t> (std::max<int32> (newSetup.maxSamplesPerBlock, 1)), 0.0f);
 	syncEngineParameters ();
 	return AudioEffect::setupProcessing (newSetup);
 }
@@ -154,12 +157,36 @@ tresult PLUGIN_API Processor::process (ProcessData& data)
 	if (!outL)
 		return kResultOk;
 
-	const Sample32* in = nullptr;
+	const Sample32* inL = nullptr;
+	const Sample32* inR = nullptr;
 	if (data.numInputs > 0 && data.inputs && data.inputs[0].numChannels > 0 &&
 	    data.inputs[0].channelBuffers32)
-		in = data.inputs[0].channelBuffers32[0];
+	{
+		inL = data.inputs[0].channelBuffers32[0];
+		if (data.inputs[0].numChannels > 1)
+			inR = data.inputs[0].channelBuffers32[1];
+	}
+	if (!inL)
+		std::swap (inL, inR);
 
-	// With no input the engine writes silence.
+	if (inL && inR && !monoIn.empty ())
+	{
+		// Stereo in: (L + R) / 2, in chunks of monoIn's size. Summed into monoIn, not into an
+		// output buffer, because the host may process in place (outL == inL).
+		const int32 chunk = static_cast<int32> (monoIn.size ());
+		for (int32 start = 0; start < data.numSamples; start += chunk)
+		{
+			const int32 n = std::min (chunk, data.numSamples - start);
+			for (int32 k = 0; k < n; ++k)
+				monoIn[k] = 0.5f * (inL[start + k] + inR[start + k]);
+			engine.process (monoIn.data (), outL + start, outR ? outR + start : nullptr, n);
+		}
+		out.silenceFlags = 0;
+		return kResultOk;
+	}
+
+	// Mono in. With no input the engine writes silence.
+	const Sample32* in = inL;
 	engine.process (in, outL, outR, data.numSamples);
 	out.silenceFlags = in ? 0 : 0x3;
 	return kResultOk;

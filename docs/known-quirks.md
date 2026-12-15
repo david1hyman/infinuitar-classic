@@ -52,5 +52,5 @@ this table had holes. 110 Hz at 48 kHz was never detected, and at 96 and
 - **Whole-second sustain and release.** The Sustain and Release times are
   truncated to whole seconds, so there are no fractional-second settings in
   practice.
-- **Mono only.** The plugin processes a single input channel and
-  feeds the same synth output to both sides.
+- **Mono only.** The plugin processes a single input channel (a stereo input
+  is summed to mono) and feeds the same synth output to both sides.

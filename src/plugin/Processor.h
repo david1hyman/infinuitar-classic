@@ -10,6 +10,7 @@
 
 #include <array>
 #include <atomic>
+#include <vector>
 
 namespace infinuitar {
 
@@ -23,7 +24,8 @@ constexpr Steinberg::int32 kStateVersion = 2;
 // an unknown version, a short read, or a value outside [0, 1].
 bool readState (Steinberg::IBStream* state, std::array<float, classic::kNumParams>& values);
 
-// VST3 audio processor: 1 mono input, 1 stereo output, running classic::Engine.
+// VST3 audio processor: 1 input (mono, or stereo summed to mono), 1 stereo output, running
+// classic::Engine.
 class Processor : public Steinberg::Vst::AudioEffect
 {
 public:
@@ -57,6 +59,8 @@ private:
 	               "process() reads these on the audio thread: they must not take a lock");
 	std::array<std::atomic<float>, classic::kNumParams> params;
 	classic::Engine engine;
+	// A stereo input is summed to mono here (sized in setupProcessing; no audio-thread allocation).
+	std::vector<float> monoIn;
 };
 
 } // namespace infinuitar

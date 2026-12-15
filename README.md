@@ -127,8 +127,8 @@ The plugin has no custom interface; your DAW shows these in its generic plugin e
 ## Install
 
 Download from [GitHub Releases](https://github.com/david1hyman/infinuitar-classic/releases).
-The plugin is mono in, stereo out: put it on a mono guitar track, or in an insert slot that
-offers a mono input.
+The plugin works on one input channel: on a stereo track it sums left and right to mono.
+The output is stereo, the same on both sides.
 
 **macOS** (12.0 or later, universal: Apple silicon and Intel)
 
@@ -236,7 +236,7 @@ These are in the 2011 design and were kept on purpose. Details and measurements 
   harmless.
 - **30 voices.** When all are busy, a new note is silently dropped.
 - **Whole seconds.** Sustain and Release are truncated to whole seconds.
-- **Mono.** One input channel; both outputs carry the same signal.
+- **Mono.** A stereo input is summed to mono; both outputs carry the same signal.
 
 ## License & credits
 
