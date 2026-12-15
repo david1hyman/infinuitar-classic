@@ -26,7 +26,7 @@ Your dry guitar passes through underneath. Up to 30 voices can sound at once.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/signal-flow-dark.svg">
-    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input feeds an RMS gate and a bandpass for pitch detection (capture, FFT autocorrelation, peak pick); the detected pitch starts a voice, and the voices pass through a DC blocker and an AM chorus and are mixed with the dry guitar to the outputs." width="470">
+    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input feeds an RMS gate and a bandpass for pitch detection (capture, FFT autocorrelation, peak pick); the detected pitch goes to the first free voice of 30; the voices are summed and pass through a DC blocker and an AM chorus and are mixed with the dry guitar to the outputs." width="620">
   </picture>
 </p>
 

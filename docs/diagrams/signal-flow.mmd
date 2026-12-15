@@ -16,12 +16,19 @@ flowchart TB
         CAP --> AC --> PK
     end
 
+    ALLOC["Find a free voice"]
+
     subgraph synth ["Synthesis"]
         direction TB
-        V["Voices ×30"]
+        V1["Voice 1"]
+        V2["Voice 2"]
+        VN["…"]
+        V30["Voice 30"]
+        SUM(("Σ"))
         DC["DC blocker"]
         AM["AM chorus"]
-        V --> DC --> AM
+        V1 & V2 & VN & V30 --> SUM
+        SUM --> DC --> AM
     end
 
     MIX(("+"))
@@ -29,7 +36,8 @@ flowchart TB
 
     IN --> RMS
     IN --> BP
-    PK -- "f0, level" --> V
+    PK -- "f0, level" --> ALLOC
+    ALLOC --> V1 & V2 & VN & V30
     AM --> MIX
     IN -- "× Guitar Level" --> MIX
     MIX -- "× Output Level" --> OUT
