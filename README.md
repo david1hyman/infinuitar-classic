@@ -9,7 +9,7 @@
 
 **INFINUITAR: infinite guitar sustain.**
 
-INFINUITAR is my [thesis](link here) for my Music Technology master's degree from Tulane University.
+INFINUITAR is my [thesis](davidhyman.dev/infinuitar/infinuitar-thesis-2011.pdf) for my Music Technology master's degree from Tulane University.
 The original version was a VST2 audio effect. I've updated it to VST3 and AUv2 for MacOS and VST3 for Linux.
 Otherwise what you see here is the original code, made stable and buildable on today's audio plugin stacks.
 
@@ -92,7 +92,7 @@ channels.
 
 ## Parameters
 
-The plugin has no custom interface; your DAW shows these in its generic plugin editor.
+Uses the DAW default UI.
 
 | Parameter | Range | Default | What it does |
 |-----------|-------|---------|--------------|
@@ -182,30 +182,6 @@ Each has a matching build and test preset. A `macos-dev` build also installs its
 sanitizer-built Audio Unit, which a DAW can't load; rebuild `macos-release` before using
 the AU.
 
-The diagrams above are Mermaid sources in `docs/diagrams/*.mmd`, rendered to the committed
-SVGs by `scripts/render-diagrams.sh` (needs Node.js).
-
-## What changed from 2011
-
-The DSP in `src/dsp/` is the 2011 code, kept as close to untouched as possible. It was
-moved out of the VST 2.4 plug-in class into an SDK-free engine and wrapped as VST3 (and
-AUv2 on macOS). On top of that:
-
-- **13 fixes** for things that crashed, leaked, blocked the audio thread or left a control
-  doing nothing, such as Sustain, Release, Hold and Bypass only working while the host
-  happened to draw their values.
-- **Two additions in 2026.** An Attack Time control (the 2011 attack was a fixed 100 ms),
-  and sample-rate independence: the filters, the FFT and the shimmer now follow the sample
-  rate, so the plugin detects and sounds the same at 44.1, 48, 96 or 192 kHz. At 44.1 kHz,
-  with the default Attack Time, the output matches the 2011 code to within float rounding,
-  apart from slightly different detected pitches (see `docs/known-quirks.md`).
-
-Anything else that merely changes the sound was left alone.
-
-- [`CHANGES-FROM-ORIGINAL.md`](CHANGES-FROM-ORIGINAL.md) lists every change, one row each.
-- [`original/`](original/) holds the 2011 sources as they were. They don't build on their
-  own: the SDK files they need are not redistributable.
-
 ## Known quirks
 
 These are in the 2011 design and were kept on purpose. Details and measurements are in
@@ -231,18 +207,13 @@ MIT, © 2011, 2026 David Hyman. See [`LICENSE`](LICENSE).
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.
 
-## Modern INFINUITAR
-
-INFINUITAR Classic is where the modern INFINUITAR started. <!-- LINK: modern INFINUITAR URL -->
-
-## Status
-
-Archived. This is a historical release; no issues or PRs.
-
-
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/VST_Compatible_Logo_Steinberg_with_TM_negative.png">
     <img src="docs/assets/VST_Compatible_Logo_Steinberg_with_TM.png" alt="VST Compatible logo. VST is a registered trademark of Steinberg Media Technologies GmbH." width="90">
   </picture>
 </p>
+
+## Status
+
+Archived. This is a historical release; no issues or PRs.
