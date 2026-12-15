@@ -36,14 +36,13 @@ back below, the detector resets and waits for the next onset. So it detects one 
 onset: a new note is picked up only if the level dips below the trigger first.
 
 **Bandpass.** Pitch detection runs on a band-passed copy of the input: 55–2205 Hz, a
-2nd-order Butterworth bandpass, which makes a 4th-order IIR. In 2011 this was MATLAB's
-`butter(2, [.0025 .1])` with hard-coded coefficients, right only at 44.1 kHz (at 48 kHz the
-band was 60–2400 Hz). Since 2026 the same filter is designed for the actual sample rate, as
-two biquads.
+2nd-order Butterworth bandpass, which makes a 4th-order IIR (MATLAB's
+`butter(2, [.0025 .1])` at 44.1 kHz). It is designed for the actual sample rate, as two
+biquads.
 
 **Autocorrelation.** After the onset it captures 50 ms (`fs/20` samples, 2205 at 44.1 kHz)
 of the filtered signal, zero-pads it and autocorrelates it with an FFT (FFTReal): forward
-FFT, power spectrum, inverse FFT. The FFT has 4096 points at 44.1 and 48 kHz, as in 2011,
+FFT, power spectrum, inverse FFT. The FFT has 4096 points at 44.1 and 48 kHz
 and grows with the sample rate above that (8192 at 96 kHz, 16384 at 192 kHz) so it always
 holds the whole 50 ms.
 
@@ -57,14 +56,13 @@ synth: 8 harmonics (f0, 2·f0 … 8·f0) weighted 1, .5, .25, .25, .2, .1, .1, .
 input's RMS level at detection × 0.8; the voice's output is then scaled by 0.6. The
 "shimmer" is low-passed noise added to the 8th partial: uniform noise in [-0.5, 0.5]
 through a 4th-order Butterworth low-pass at 22 Hz (`butter(4, .001)` at 44.1 kHz; designed
-for the actual sample rate since 2026, with the noise scaled so the shimmer is as deep as at
-44.1 kHz). The first seven
-partials get a constant 1 instead, which is a DC offset on the synth output; the DC
-blocker added in 2026 (`R = 1 - 2π·5/fs`) removes it before the AM stage.
+for the actual sample rate, with the noise scaled so the shimmer is as deep at any rate).
+The first seven partials get a constant 1 instead, which is a DC offset on the synth
+output; a DC blocker (`R = 1 - 2π·5/fs`) removes it before the AM stage.
 
 **AM chorus.** The summed voices are multiplied by a slow wobble:
 `0.928 + 0.07 × (sin(2π·0.8·t) + 0.5·sin(2π·1·t))`, so the gain moves between about 0.82
-and 1.03. The 2011 code calls the 1 Hz part "FM"; it is a second sine added to the first.
+and 1.03. The code calls the 1 Hz part "FM"; it is a second sine added to the first.
 
 **Mix.** `out = (dry × Guitar Level + synth × AM) × Output Level`, the same on both
 channels.
@@ -79,8 +77,7 @@ channels.
 </p>
 
 - **Attack:** a linear ramp from silence to the voice's level over Attack Time (1 ms–5 s,
-  100 ms by default). In 2011 it was always 100 ms (`fs/10` samples); the control was added
-  in 2026. Each note keeps the Attack Time it started with.
+  100 ms by default). Each note keeps the Attack Time it started with.
 - **Sustain:** full level until Sustain Time (0–30 s) has passed, counted from when the
   note is detected, so the attack is part of it. If Sustain Time is shorter than the attack,
   the voice finishes its attack and goes straight to release (or to Hold).
@@ -96,9 +93,9 @@ Uses the DAW default UI.
 
 | Parameter | Range | Default | What it does |
 |-----------|-------|---------|--------------|
-| Bypass | Bypassed / Engaged | Engaged | Bypassed stops detecting new notes. Voices already sounding carry on and the dry guitar is unaffected. This is the 2011 control, not a host bypass. |
+| Bypass | Bypassed / Engaged | Engaged | Bypassed stops detecting new notes. Voices already sounding carry on and the dry guitar is unaffected. This is the plugin's own control, not a host bypass. |
 | Trigger Level | -40.00 to -3.10 dB | -20.00 dB | The input RMS level a note must cross to be detected (linear 0.01–0.7). |
-| Attack Time | 1–5000 ms, logarithmic | 100 ms | How long a new voice takes to fade in. 100 ms is the 2011 sound. Added in 2026. |
+| Attack Time | 1–5000 ms, logarithmic | 100 ms | How long a new voice takes to fade in. |
 | Sustain Time | 0–30 secs, whole seconds | 9 secs | How long a voice stays at full level, counted from when the note is detected (the attack included). |
 | Hold On/Off | release / hold | release | hold keeps voices at full level once their sustain ends, until switched back. |
 | Release Time | 1–10 secs, whole seconds | 3 secs | Length of the linear fade-out. |
@@ -184,7 +181,7 @@ the AU.
 
 ## Known quirks
 
-These are in the 2011 design and were kept on purpose. Details and measurements are in
+These are part of the original design and were kept on purpose. Details and measurements are in
 [`docs/known-quirks.md`](docs/known-quirks.md).
 
 - **Octave fudge below 70 Hz.** A pitch under 70 Hz is doubled, even a genuine one.
