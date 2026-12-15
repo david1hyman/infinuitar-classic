@@ -27,11 +27,12 @@ for f in ${files[@]+"${files[@]}"}; do
     echo "FORBIDDEN PATH: $f"; fail=1
   fi
 done
-# scan_text <label> <fixed string>: grep exits 0 (match), 1 (no match) or 2 (error).
+# scan_text <label> <pattern> [grep mode]: grep exits 0 (match), 1 (no match) or 2 (error).
+# The mode is -F (fixed string, the default) or -iE (case-insensitive extended regex).
 # An error means files went unscanned, so it fails loudly rather than passing.
 scan_text() {
-  local label=$1 pattern=$2 out status=0
-  out=$(grep -alF -- "$pattern" "${files[@]}") || status=$?
+  local label=$1 pattern=$2 mode=${3:--F} out status=0
+  out=$(grep -al $mode -- "$pattern" "${files[@]}") || status=$?
   if [ $status -gt 1 ]; then
     echo "ERROR: grep failed (exit $status) scanning for '$pattern'" >&2; exit 2
   fi
@@ -41,7 +42,8 @@ scan_text() {
   fi
 }
 if [ ${#files[@]} -gt 0 ]; then
-  scan_text "Tulane" 'Tulane'
+  # A copyright line naming Tulane (the 2011 headers had them). Mentioning the thesis is fine.
+  scan_text "Tulane copyright" '(copyright|\(c\)|©).*tulane|tulane.*(copyright|all rights reserved)' -iE
   scan_text "Steinberg copyright" 'Steinberg Media Technologies, All Rights Reserved'
 fi
 [ $fail -eq 0 ] && echo "provenance OK"
