@@ -26,9 +26,13 @@ Your dry guitar passes through underneath. Up to 30 voices can sound at once.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/signal-flow-dark.svg">
-    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input feeds an RMS gate and a 55–2205 Hz bandpass; on an onset, 50 ms is captured, autocorrelated with an FFT (4096 points at 44.1 and 48 kHz) and peak-picked to find f0; the voice allocator starts one of 30 voices (8 partials plus shimmer), which pass through a DC blocker and an AM chorus and are mixed with the dry guitar to identical left and right outputs." width="560">
+    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input (a stereo input is summed to mono) feeds an RMS gate and a 55–2205 Hz bandpass designed for the sample rate; on an onset, 50 ms is captured, autocorrelated with an FFT (4096 points at 44.1 and 48 kHz, 8192 at 96 kHz, 16384 at 192 kHz) and peak-picked to find f0; the voice allocator starts one of 30 voices (8 partials plus shimmer, with Attack Time, Sustain, Hold and Release), which pass through a DC blocker and an AM chorus and are mixed with the dry guitar to identical left and right outputs." width="560">
   </picture>
 </p>
+
+Every time and frequency below holds at any sample rate. In 2011 the filters were
+hard-coded for 44.1 kHz and the FFT was always 4096 points. Since 2026 both are set from
+the host's rate, and the detector finds the same notes at every rate from 22.05 to 192 kHz (see the table in [`docs/known-quirks.md`](docs/known-quirks.md)).
 
 **Gate.** The plugin keeps a running RMS of the last 10 ms of the raw input (`fs/100`
 samples). When it rises above Trigger Level, the detector starts listening. When it falls
