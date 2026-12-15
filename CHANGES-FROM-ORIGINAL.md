@@ -1,6 +1,6 @@
 # Changes from the 2011 original
 
-INFINUITAR Classic is the 2011 VST2 plug-in, ported to VST3 and AUv2. The DSP is the original code, kept as close to untouched as possible. The only changes are fixes for things that crash, leak, block the audio thread, or leave a control doing nothing. Anything that merely changes the sound was left alone. Each fix gets one row here, in the same commit as the fix. The 2011 sources are in `original/`.
+INFINUITAR Classic is the 2011 VST2 plug-in, ported to VST3 and AUv2. The DSP is the original code, kept as close to untouched as possible. The changes are fixes for things that crash, leak, block the audio thread, or leave a control doing nothing (numbered rows below), plus two additions made in 2026: an Attack Time control and sample-rate independence (rows A1–A6, at the end). Anything else that merely changes the sound was left alone. Each change gets one row here, in the same commit as the change. The 2011 sources are in `original/`.
 
 | # | Change | Why |
 |---|--------|-----|
@@ -9,7 +9,7 @@ INFINUITAR Classic is the 2011 VST2 plug-in, ported to VST3 and AUv2. The DSP is
 | 3 | `initInputs` zeroes the oscillator phases and the filter buffers. | They were uninitialised heap memory, so a note's first samples differed from run to run. |
 | 4 | New `AddSynthClass::reset()` returns a voice to its freshly constructed state. | The original had no way to silence a voice or reuse it without reallocating. Also lets the constructor give every member a defined value. |
 | 5 | The sample rate comes from `Engine::prepare`, which sizes every buffer and sets the AM LFO rates. `aCorrVals` holds 4096 values (the FFT length) instead of `fs/10`. | 2011 read the sample rate once, in the constructor, before the host had set it. Below 40,960 Hz an `fs/10` buffer was too short for the 4096-point inverse FFT, which wrote past its end. |
-| 6 | The autocorrelation input is at most 4096 samples (`min(fs/20, 4096)`). At 81,920 Hz and below nothing changes. Above that, the whole FFT buffer is signal, with no zero padding. | Above 81,920 Hz, `fs/20` samples overflowed the 4096-sample FFT input buffer. |
+| 6 | The autocorrelation input is at most 4096 samples (`min(fs/20, 4096)`). At 81,920 Hz and below nothing changes. Above that, the whole FFT buffer is signal, with no zero padding. (Superseded by A3: the FFT now grows with the sample rate, so the clamp only guards.) | Above 81,920 Hz, `fs/20` samples overflowed the 4096-sample FFT input buffer. |
 | 7 | `nextPeak` and `findFirstPeak` return -1 when no peak is found. | They returned an uninitialised index, which could divide by zero and make the detected pitch inf/NaN. The engine starts a voice only for a pitch with `0 < f0 < fs/2`; otherwise it waits for the next onset. |
 | 8 | The engine holds its buffers in `std::vector`/`std::array` and its FFT object as a plain member. There are no manual `delete[]` or destructor calls. | The 2011 destructor called `fft_object.~FFTRealFixLen()` by hand, so the FFT object was destroyed twice. It also called `voiceArray->~AddSynthClass()`, which destroyed only the first voice and leaked the array, and it never freed `dftAcorrArray`. |
 | 9 | `fastAutoCorrelation` takes a caller-owned FFT object (`ClassicFFT&`) instead of constructing one per call. | Building the 4096-point FFT and its tables on every call allocated on the audio thread. |
@@ -20,3 +20,16 @@ INFINUITAR Classic is the 2011 VST2 plug-in, ported to VST3 and AUv2. The DSP is
 | — | The 16 identical "Init" programs are gone. | Host presets do this job. |
 | — | The Sustain parameter is named "Sustain Time" (was "Sustian Time"). | Typo. |
 | — | Parameter values are formatted by the plug-in itself (dB with two decimals) instead of the VST 2.4 SDK's `dB2string`/`int2string`. | That SDK isn't used any more. |
+
+## 2026 additions
+
+These change the sound or add a control, on purpose. At 44.1 kHz with the default Attack Time, the output matches the fixed 2011 code to within float rounding (about -150 dB) whenever the detector finds the same pitch; A4 can move a detected pitch by a fraction of a percent.
+
+| # | Change | Why |
+|---|--------|-----|
+| A1 | New parameter **Attack Time**, 1–5000 ms on a logarithmic scale, default 100 ms. It sits after Trigger Level. Each voice latches it when its note starts. The component state is now version 2; version 1 state (7 values) still loads, with Attack Time at its default. | 2011's attack was a fixed `fs/10` samples (100 ms). David added an attack control to the plug-in some time after the thesis, but that version was never found; this restores the idea. 100 ms keeps the 2011 sound. |
+| A2 | The input band-pass (55–2205 Hz) and the shimmer low-pass (22 Hz) are designed for the actual sample rate (`butterBandpass4`, `butterLowpass4`, bilinear transform with pre-warping, as MATLAB's `butter` does), each run as two biquads. The shimmer noise is scaled by `sqrt(fs/44100)`. `iirFilter4thOrd` and its MATLAB coefficients stay as the test reference. | The 2011 coefficients were MATLAB designs for 44.1 kHz, so the filters moved with the sample rate: at 96 kHz the detector heard 120–4800 Hz and the shimmer moved twice as fast. A tested match: at 44.1 kHz the new designs multiply out to MATLAB's coefficients. |
+| A3 | The FFT length follows the sample rate: the smallest power of two that holds the 50 ms window, never under 4096 (4096 at 44.1/48 kHz, 8192 at 96 kHz, 16384 at 192 kHz). `ClassicFFT` is `FFTReal<float>`, made in `Engine::prepare`. | With 4096 points fixed, 96 and 192 kHz only saw 43 or 21 ms, too little for low notes. |
+| A4 | `fastAutoCorrelation` uses the power spectrum `a² + b²` with zero imaginary part. | 2011 squared the spectrum instead of multiplying by its conjugate (`2ab` in the imaginary half). The result then depended on where the 50 ms window started in the waveform, so the peak picker missed notes unpredictably: 110 Hz at 48 kHz never played, and at 96 kHz most low notes didn't. Now every test note is found at every sample rate from 22.05 to 192 kHz. |
+| A5 | The RMS gate keeps a running sum of squares over a ring buffer (re-summed once per window), instead of shifting the buffer and re-summing it every sample. Same 10 ms window, same values to rounding. | The 2011 meter's cost grew with the square of the sample rate: about 3,800 operations per sample at 192 kHz. |
+| A6 | `Engine::fftLength()` reports the detector's FFT length. | For tests and diagnostics. |

@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include <cmath>
+#include <vector>
 
 #include "Engine.h"
 #include "Signals.h"
@@ -24,38 +25,47 @@ double detect(double f0, double fs)
 }
 }
 
-TEST_CASE("pitch: 2011 detector on guitar-string pluck", "[pitch]")
+TEST_CASE("pitch: detector finds every open string at every sample rate", "[pitch]")
 {
-    // fs, f0, expected (0 = detector reports no pitch)
-    struct Row { double fs, f0, expected; };
-    const Row rows[] = {
-        {44100, 82.41, 82.41},  {44100, 110.0, 110.0}, {44100, 146.83, 146.83},
-        {44100, 196.0, 196.0},  {44100, 246.94, 246.94}, {44100, 329.63, 329.63},
-        {48000, 82.41, 82.41},  {48000, 110.0, 110.0}, {48000, 146.83, 146.83},
-        {48000, 196.0, 196.0},  {48000, 246.94, 246.94}, {48000, 329.63, 329.63},
-    };
-    for (const Row& r : rows) {
-        DYNAMIC_SECTION("fs " << r.fs << " Hz, f0 " << r.f0 << " Hz") {
-            const double got = detect(r.f0, r.fs);
-            if (r.fs == 48000 && r.f0 == 110.0) {
-                // QUIRK: 2011 detector reports no pitch (0 Hz) for 110 Hz at 48 kHz (see docs/known-quirks.md)
-                REQUIRE(got == 0.0);
-            } else {
-                REQUIRE(got == Approx(r.expected).epsilon(0.03));
+    // 2026: the FFT grows with the sample rate and uses a true power spectrum. Before, 110 Hz at
+    // 48 kHz was never detected and 96/192 kHz missed most notes (see CHANGES-FROM-ORIGINAL.md).
+    for (double fs : { 22050.0, 32000.0, 44100.0, 48000.0, 88200.0, 96000.0, 176400.0, 192000.0 })
+        for (double f0 : { 82.41, 110.0, 146.83, 196.0, 246.94, 329.63 })
+        {
+            DYNAMIC_SECTION("fs " << fs << " Hz, f0 " << f0 << " Hz")
+            {
+                REQUIRE(detect(f0, fs) == Approx(f0).epsilon(0.01));
             }
         }
-    }
 }
 
-TEST_CASE("pitch: high sample rates are stable (informational, no pitch asserted)", "[pitch][highrate]")
+TEST_CASE("pitch: where the note starts does not change the result", "[pitch]")
 {
-    // At 96/192 kHz the 4096-point window only covers ~43/21 ms, so low notes can be missed.
-    // We only check that the result is finite and inside (0, Nyquist) or exactly 0.
-    for (double fs : {96000.0, 192000.0})
-        for (double f0 : {110.0, 329.63}) {
-            const double got = detect(f0, fs);
-            REQUIRE(std::isfinite(got));
-            REQUIRE(got >= 0.0);
-            REQUIRE(got < fs / 2);
+    // The 2011 2ab term made detection depend on the waveform's phase at the window start.
+    for (double fs : { 48000.0, 96000.0 })
+        for (int offset = 0; offset < 12; ++offset)
+        {
+            CAPTURE(fs, offset);
+            classic::Engine engine;
+            engine.prepare(fs);
+            std::vector<float> in = silence(fs, offset / fs);
+            append(in, pluck(110.0, fs, 0.5));
+            runEngine(engine, in);
+            REQUIRE(engine.lastDetectedF0() == Approx(110.0).epsilon(0.01));
         }
+}
+
+TEST_CASE("pitch: the FFT covers 50 ms at every sample rate", "[pitch]")
+{
+    struct Row { double fs; int len; };
+    for (const Row r : { Row { 22050, 4096 }, Row { 44100, 4096 }, Row { 48000, 4096 },
+                         Row { 88200, 8192 }, Row { 96000, 8192 }, Row { 192000, 16384 } })
+    {
+        classic::Engine engine;
+        REQUIRE(engine.fftLength() == 0);
+        engine.prepare(r.fs);
+        CAPTURE(r.fs);
+        REQUIRE(engine.fftLength() == r.len);
+        REQUIRE(engine.fftLength() >= (int)(r.fs / 20));
+    }
 }

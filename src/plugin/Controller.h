@@ -7,7 +7,8 @@
 
 namespace infinuitar {
 
-// VST3 edit controller: the 7 parameters of the 2011 plug-in, with its display strings.
+// VST3 edit controller: the 7 parameters of the 2011 plug-in, with its display strings,
+// plus Attack Time (2026).
 // No editor; the host's generic UI shows them.
 class Controller : public Steinberg::Vst::EditControllerEx1
 {

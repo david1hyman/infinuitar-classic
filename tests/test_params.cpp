@@ -8,25 +8,27 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
 #include <string>
 
 #include "Params.h"
 
 using namespace classic;
 
-TEST_CASE("params: names and defaults match the 2011 plugin", "[params]")
+TEST_CASE("params: names and defaults match the 2011 plugin, plus Attack Time", "[params]")
 {
     struct Row { ParamId id; const char* name; const char* units; float def; int steps; };
     const Row rows[] = {
         { kBypass,  "Bypass",        "",     1.0f, 1 },
         { kTrigger, "Trigger Level", "dB",   0.1f, 0 },
+        { kAttack,  "Attack Time",   "ms",   0.540696f, 0 },
         { kLength,  "Sustain Time",  "secs", 0.3f, 0 },
         { kHold,    "Hold On/Off",   "",     0.0f, 1 },
         { kRelease, "Release Time",  "secs", 0.3f, 0 },
         { kGuitAmp, "Guitar Level",  "dB",   1.0f, 0 },
         { kVolume,  "Output Level",  "dB",   1.0f, 0 },
     };
-    REQUIRE(kNumParams == 7);
+    REQUIRE(kNumParams == 8);
     for (const Row& r : rows)
     {
         CAPTURE(r.name);
@@ -53,6 +55,30 @@ TEST_CASE("params: display strings", "[params]")
     REQUIRE(paramToString(kGuitAmp, 1.0f) == "0.00");
     REQUIRE(paramToString(kLength, 1.0f) == "30");
     REQUIRE(paramToString(kRelease, 1.0f) == "10");
+
+    // Attack Time: 1 ms to 5 s on a log scale; the default is 2011's fixed 100 ms
+    REQUIRE(paramToString(kAttack, paramInfo(kAttack).defaultNormalised) == "100");
+    REQUIRE(paramToString(kAttack, 0.0f) == "1");
+    REQUIRE(paramToString(kAttack, 1.0f) == "5000");
+    REQUIRE(paramToString(kAttack, 0.5f) == "71");
+    REQUIRE(attackMilliseconds(paramInfo(kAttack).defaultNormalised) == 100);
+}
+
+TEST_CASE("params: attack milliseconds rise with the control", "[params]")
+{
+    int last = 0;
+    for (int i = 0; i <= 1000; ++i)
+    {
+        const int ms = attackMilliseconds(static_cast<float>(i) / 1000.0f);
+        CAPTURE(i, ms);
+        REQUIRE(ms >= last);
+        REQUIRE(ms >= 1);
+        REQUIRE(ms <= kAttackMaxMs);
+        last = ms;
+    }
+    REQUIRE(attackMilliseconds(std::nanf("")) == 1);
+    REQUIRE(attackMilliseconds(-3.0f) == 1);
+    REQUIRE(attackMilliseconds(7.0f) == kAttackMaxMs);
 }
 
 TEST_CASE("params: string round trip is stable", "[params]")
@@ -106,6 +132,29 @@ TEST_CASE("params: huge seconds text clamps without overflow", "[params]")
     v = -1.0f;
     REQUIRE(paramFromString(kLength, "1e300", v));
     REQUIRE(v == 1.0f);
+
+    v = -1.0f;
+    REQUIRE(paramFromString(kAttack, "1e300", v));
+    REQUIRE(paramToString(kAttack, v) == "5000");
+    v = -1.0f;
+    REQUIRE(paramFromString(kAttack, "-1e300", v));
+    REQUIRE(paramToString(kAttack, v) == "1");
+}
+
+TEST_CASE("params: every whole attack time can be typed and reads back", "[params]")
+{
+    for (int ms = 1; ms <= kAttackMaxMs; ++ms)
+    {
+        float v = -1.0f;
+        const std::string text = std::to_string(ms);
+        REQUIRE(paramFromString(kAttack, text, v));
+        if (paramToString(kAttack, v) != text)
+        {
+            // only allowed where two whole ms values share one float step: never, in practice
+            CAPTURE(ms, v);
+            FAIL("attack " << ms << " ms reads back as " << paramToString(kAttack, v));
+        }
+    }
 }
 
 TEST_CASE("params: typed text may carry the parameter's unit", "[params]")
@@ -124,6 +173,12 @@ TEST_CASE("params: typed text may carry the parameter's unit", "[params]")
         { kLength,  "12 SECS",   "12" },
         { kRelease, "3 s",       "3" },
         { kRelease, " 7 secs ",  "7" },
+        { kAttack,  "250",       "250" },
+        { kAttack,  "250 ms",    "250" },
+        { kAttack,  "250ms",     "250" },
+        { kAttack,  " 1 MS ",    "1" },
+        { kAttack,  "0.4",       "1" },
+        { kAttack,  "99.6 ms",   "100" },
     };
     for (const Ok& c : accepted)
     {
@@ -149,6 +204,10 @@ TEST_CASE("params: typed text may carry the parameter's unit", "[params]")
         { kRelease, "3 ms" },
         { kBypass,  "1 dB" },
         { kHold,    "hold secs" },
+        { kAttack,  "5 s" },
+        { kAttack,  "5 secs" },
+        { kAttack,  "ms" },
+        { kAttack,  "5 dB" },
     };
     for (const Bad& c : rejected)
     {

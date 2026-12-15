@@ -8,8 +8,8 @@ flowchart TB
         direction TB
         RMS["RMS gate<br/>10 ms window vs. Trigger Level"]
         BP["Bandpass 55–2205 Hz<br/>4th-order IIR"]
-        CAP["Capture 50 ms<br/>zero-pad to 4096"]
-        AC["FFT autocorrelation<br/>4096 points"]
+        CAP["Capture 50 ms<br/>zero-pad to FFT length"]
+        AC["FFT autocorrelation<br/>4096 points at 44.1/48 kHz"]
         PK["Peak pick<br/>main peak → next peak"]
         F0["f0 = fs / lag<br/>doubled below 70 Hz"]
         RMS -- "above" --> CAP
@@ -20,7 +20,7 @@ flowchart TB
     subgraph synth ["Synthesis: every sample"]
         direction TB
         ALLOC["Voice allocator<br/>first free of 30"]
-        V["Voice ×30<br/>8 partials + shimmer"]
+        V["Voice ×30<br/>8 partials + shimmer<br/>Attack, Sustain, Release"]
         DC["DC blocker ~5 Hz<br/>(added in 2026)"]
         AM["AM chorus<br/>0.8 Hz + 1 Hz, depth 0.07"]
         ALLOC --> V --> DC --> AM

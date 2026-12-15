@@ -10,7 +10,7 @@
 
 #include "dspModules.h"
 #include <math.h>
-#include "ffft/FFTRealFixLen.h"
+#include <complex>
 
 
 
@@ -146,16 +146,19 @@ void fastAutoCorrelation(ClassicFFT& fft_object, float* dftInArray, float* dftOu
 	fft_object.do_fft (dftOutArray, dftInArray);
 	
 	// dot multiply the dft values
-	//(a + jb) * (a + jb) = a^2 + 2jab + b^2
+	//(a + jb) * (a - jb) = a^2 + b^2: the power spectrum, which is real
 	//first the DC and fs/2 values
 	dftAcorrArray[0] = dftOutArray[0] * dftOutArray[0];
 	dftAcorrArray[fftLenHalf] = dftOutArray[fftLenHalf] * dftOutArray[fftLenHalf];
 	//now bins 1 through fftLen/2; a^2 + b^2
 	for (i = 1; i < fftLenHalf; i++)
 		dftAcorrArray[i] = pow(dftOutArray[i],2) + pow(dftOutArray[fftLenHalf + i], 2);
-	//now bins fftLen/2+1 through fftLen; 2jab
+	//now bins fftLen/2+1 through fftLen: the imaginary parts, all zero.
+	//2026: 2011 put 2ab here, (a + jb) * (a + jb) instead of times the conjugate. That added a
+	//component that depended on where the 50 ms window happened to start in the waveform, so the
+	//peak picker missed notes at some sample rates (110 Hz at 48 kHz; most low notes at 96 kHz).
 	for (i = 1; i < fftLenHalf; i++)
-		dftAcorrArray[fftLenHalf + i] =  2 * dftOutArray[i] * dftOutArray[fftLenHalf + i];
+		dftAcorrArray[fftLenHalf + i] =  0;
 	
 	//inverse fft
 	fft_object.do_ifft (dftAcorrArray, aCorrVals);
@@ -234,4 +237,77 @@ double iirFilter4thOrd(double currentSamp, double* inBuffer, double* outBuffer, 
 	
 
 	return xFiltered;
+}
+
+/*===================================================================
+ Sample-rate-aware filter design (2026). Bilinear transform with
+ pre-warped corners, as MATLAB's butter() does.
+ ===================================================================*/
+
+namespace {
+
+using cplx = std::complex<double>;
+
+// One biquad from a conjugate pole pair p (s-plane, rad/s) and the zero placement: lowpass puts
+// both zeros at z = -1; bandpass puts one at z = 1 and one at z = -1. Gain is set later.
+Biquad biquadFromPole(cplx p, double fs, bool bandpass)
+{
+	const double k = 2.0 * fs;
+	const cplx z = (k + p) / (k - p);		// bilinear transform of the pole
+	Biquad q;
+	q.a1 = -2.0 * z.real();
+	q.a2 = std::norm(z);
+	if (bandpass) { q.b0 = 1.0; q.b1 = 0.0;	q.b2 = -1.0; }
+	else          { q.b0 = 1.0; q.b1 = 2.0;	q.b2 = 1.0; }
+	return q;
+}
+
+cplx response(const Filter4& f, double w)	// at digital frequency w (rad/sample)
+{
+	const cplx zi = std::exp(cplx(0.0, -w));
+	cplx h = 1.0;
+	for (const Biquad& q : f.s)
+		h *= (q.b0 + q.b1 * zi + q.b2 * zi * zi) / (1.0 + q.a1 * zi + q.a2 * zi * zi);
+	return h;
+}
+
+void scaleTo(Filter4& f, double w, double gain)
+{
+	const double g = gain / std::abs(response(f, w));
+	f.s[0].b0 *= g;	f.s[0].b1 *= g;	f.s[0].b2 *= g;
+}
+
+double prewarp(double f, double fs) { return 2.0 * fs * tan(M_PI * f / fs); }
+
+} // namespace
+
+Filter4 butterLowpass4(double fc, double fs)
+{
+	const double wc = prewarp(fc, fs);
+	Filter4 f;
+	for (int k = 0; k < 2; k++)
+	{
+		// analog Butterworth poles: wc * exp(j*pi*(2k + 5)/8) for the upper half-plane pair
+		const double theta = M_PI * (2.0 * k + 5.0) / 8.0;
+		f.s[k] = biquadFromPole(wc * std::exp(cplx(0.0, theta)), fs, false);
+	}
+	scaleTo(f, 0.0, 1.0);	// unity gain at DC
+	return f;
+}
+
+Filter4 butterBandpass4(double f1, double f2, double fs)
+{
+	const double w1 = prewarp(f1, fs), w2 = prewarp(f2, fs);
+	const double bw = w2 - w1, w0sq = w1 * w2;
+	// 2nd-order Butterworth prototype pole (upper half-plane); its conjugate gives the conjugates.
+	const cplx proto = std::exp(cplx(0.0, 3.0 * M_PI / 4.0));
+	// lowpass -> bandpass: s^2 - proto*bw*s + w0^2 = 0 gives two poles from one prototype pole
+	const cplx d = std::sqrt(proto * proto * bw * bw - 4.0 * w0sq);
+	const cplx pa = (proto * bw + d) / 2.0, pb = (proto * bw - d) / 2.0;
+	Filter4 f;
+	f.s[0] = biquadFromPole(pa, fs, true);
+	f.s[1] = biquadFromPole(pb, fs, true);
+	// unity gain at the centre frequency, as for an analog Butterworth band-pass
+	scaleTo(f, 2.0 * atan(sqrt(w0sq) / (2.0 * fs)), 1.0);
+	return f;
 }

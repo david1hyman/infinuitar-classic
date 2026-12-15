@@ -15,8 +15,9 @@ namespace infinuitar {
 
 // State blob written by Processor::getState and read by setState and
 // Controller::setComponentState: int32 version, then kNumParams floats (normalised, ParamId
-// order), little-endian.
-constexpr Steinberg::int32 kStateVersion = 1;
+// order), little-endian. Version 1, from before Attack Time was added, held 7 floats without it;
+// it still loads, with Attack Time at its default (100 ms).
+constexpr Steinberg::int32 kStateVersion = 2;
 
 // Reads a state blob into values. Returns false, leaving values untouched, on a null stream,
 // an unknown version, a short read, or a value outside [0, 1].

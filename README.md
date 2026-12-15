@@ -45,7 +45,7 @@ once.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/signal-flow-dark.svg">
-    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input feeds an RMS gate and a 55–2205 Hz bandpass; on an onset, 50 ms is captured, autocorrelated with a 4096-point FFT and peak-picked to find f0; the voice allocator starts one of 30 voices (8 partials plus shimmer), which pass through a DC blocker and an AM chorus and are mixed with the dry guitar to identical left and right outputs." width="560">
+    <img src="docs/diagrams/signal-flow-light.svg" alt="Signal flow: the guitar input feeds an RMS gate and a 55–2205 Hz bandpass; on an onset, 50 ms is captured, autocorrelated with an FFT (4096 points at 44.1 and 48 kHz) and peak-picked to find f0; the voice allocator starts one of 30 voices (8 partials plus shimmer), which pass through a DC blocker and an AM chorus and are mixed with the dry guitar to identical left and right outputs." width="560">
   </picture>
 </p>
 
@@ -54,15 +54,17 @@ samples). When it rises above Trigger Level, the detector starts listening. When
 back below, the detector resets and waits for the next onset. So it detects one pitch per
 onset: a new note is picked up only if the level dips below the trigger first.
 
-**Bandpass.** Pitch detection runs on a band-passed copy of the input: a 2nd-order
-Butterworth bandpass from MATLAB, `butter(2, [.0025 .1])`, run as a 4th-order IIR with
-hard-coded coefficients (`b = 0.0192, 0, -0.0384, 0, 0.0192`). That is 55–2205 Hz at
-44.1 kHz. The coefficients don't change with the sample rate, so at 48 kHz the band is
-60–2400 Hz.
+**Bandpass.** Pitch detection runs on a band-passed copy of the input: 55–2205 Hz, a
+2nd-order Butterworth bandpass, which makes a 4th-order IIR. In 2011 this was MATLAB's
+`butter(2, [.0025 .1])` with hard-coded coefficients, right only at 44.1 kHz (at 48 kHz the
+band was 60–2400 Hz). Since 2026 the same filter is designed for the actual sample rate, as
+two biquads.
 
 **Autocorrelation.** After the onset it captures 50 ms (`fs/20` samples, 2205 at 44.1 kHz)
-of the filtered signal, zero-pads it to 4096 and autocorrelates it with a 4096-point FFT
-(FFTReal, `FFTRealFixLen<12>`): forward FFT, multiply the spectrum by itself, inverse FFT.
+of the filtered signal, zero-pads it and autocorrelates it with an FFT (FFTReal): forward
+FFT, power spectrum, inverse FFT. The FFT has 4096 points at 44.1 and 48 kHz, as in 2011,
+and grows with the sample rate above that (8192 at 96 kHz, 16384 at 192 kHz) so it always
+holds the whole 50 ms.
 
 **Peak picking.** It finds the main peak of the autocorrelation, normalises to it, walks
 past the first zero crossing to the first value above 0.6, and takes the top of that next
@@ -73,7 +75,9 @@ peak. The distance between the two peaks is one period: `f0 = fs / lag`. Anythin
 synth: 8 harmonics (f0, 2·f0 … 8·f0) weighted 1, .5, .25, .25, .2, .1, .1, .1, at the
 input's RMS level at detection × 0.8; the voice's output is then scaled by 0.6. The
 "shimmer" is low-passed noise added to the 8th partial: uniform noise in [-0.5, 0.5]
-through a 4th-order Butterworth low-pass at 22 Hz (`butter(4, .001)`). The first seven
+through a 4th-order Butterworth low-pass at 22 Hz (`butter(4, .001)` at 44.1 kHz; designed
+for the actual sample rate since 2026, with the noise scaled so the shimmer is as deep as at
+44.1 kHz). The first seven
 partials get a constant 1 instead, which is a DC offset on the synth output; the DC
 blocker added in 2026 (`R = 1 - 2π·5/fs`) removes it before the AM stage.
 
@@ -89,14 +93,16 @@ channels.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/voice-lifecycle-dark.svg">
-    <img src="docs/diagrams/voice-lifecycle-light.svg" alt="Voice lifecycle: Idle, then Attack (100 ms) when a pitch is detected, then Sustain; when Sustain Time is reached the voice goes to Release, or to Hold if Hold is on; Hold and Release switch with the Hold control; after Release Time the voice is Idle again." width="360">
+    <img src="docs/diagrams/voice-lifecycle-light.svg" alt="Voice lifecycle: Idle, then Attack (Attack Time, 100 ms by default) when a pitch is detected, then Sustain; when Sustain Time is reached the voice goes to Release, or to Hold if Hold is on; Hold and Release switch with the Hold control; after Release Time the voice is Idle again." width="360">
   </picture>
 </p>
 
-- **Attack:** a linear ramp from silence to the voice's level over 100 ms (`fs/10` samples).
+- **Attack:** a linear ramp from silence to the voice's level over Attack Time (1 ms–5 s,
+  100 ms by default). In 2011 it was always 100 ms (`fs/10` samples); the control was added
+  in 2026. Each note keeps the Attack Time it started with.
 - **Sustain:** full level until Sustain Time (0–30 s) has passed, counted from when the
-  note is detected, so the attack is part of it. At 0 s the voice goes straight from attack to
-  release (or to Hold).
+  note is detected, so the attack is part of it. If Sustain Time is shorter than the attack,
+  the voice finishes its attack and goes straight to release (or to Hold).
 - **Hold:** with Hold on, a voice that reaches the end of its sustain stays at full level
   until Hold is switched off. Switching Hold on during a release freezes the voice at its
   current level.
@@ -111,7 +117,8 @@ The plugin has no custom interface; your DAW shows these in its generic plugin e
 |-----------|-------|---------|--------------|
 | Bypass | Bypassed / Engaged | Engaged | Bypassed stops detecting new notes. Voices already sounding carry on and the dry guitar is unaffected. This is the 2011 control, not a host bypass. |
 | Trigger Level | -40.00 to -3.10 dB | -20.00 dB | The input RMS level a note must cross to be detected (linear 0.01–0.7). |
-| Sustain Time | 0–30 secs, whole seconds | 9 secs | How long a voice stays at full level, counted from when the note is detected (the 100 ms attack included). |
+| Attack Time | 1–5000 ms, logarithmic | 100 ms | How long a new voice takes to fade in. 100 ms is the 2011 sound. Added in 2026. |
+| Sustain Time | 0–30 secs, whole seconds | 9 secs | How long a voice stays at full level, counted from when the note is detected (the attack included). |
 | Hold On/Off | release / hold | release | hold keeps voices at full level once their sustain ends, until switched back. |
 | Release Time | 1–10 secs, whole seconds | 3 secs | Length of the linear fade-out. |
 | Guitar Level | -oo to 0.00 dB | 0.00 dB | Level of the dry guitar. |
@@ -201,10 +208,18 @@ SVGs by `scripts/render-diagrams.sh` (needs Node.js).
 
 The DSP in `src/dsp/` is the 2011 code, kept as close to untouched as possible. It was
 moved out of the VST 2.4 plug-in class into an SDK-free engine and wrapped as VST3 (and
-AUv2 on macOS). The only other changes are 13 fixes for things that crashed, leaked,
-blocked the audio thread or left a control doing nothing, such as Sustain, Release, Hold
-and Bypass only working while the host happened to draw their values. Anything that merely
-changes the sound was left alone.
+AUv2 on macOS). On top of that:
+
+- **13 fixes** for things that crashed, leaked, blocked the audio thread or left a control
+  doing nothing, such as Sustain, Release, Hold and Bypass only working while the host
+  happened to draw their values.
+- **Two additions in 2026.** An Attack Time control (the 2011 attack was a fixed 100 ms),
+  and sample-rate independence: the filters, the FFT and the shimmer now follow the sample
+  rate, so the plugin detects and sounds the same at 44.1, 48, 96 or 192 kHz. At 44.1 kHz,
+  with the default Attack Time, the output matches the 2011 code to within float rounding,
+  apart from slightly different detected pitches (see `docs/known-quirks.md`).
+
+Anything else that merely changes the sound was left alone.
 
 - [`CHANGES-FROM-ORIGINAL.md`](CHANGES-FROM-ORIGINAL.md) lists every change, one row each.
 - [`original/`](original/) holds the 2011 sources as they were. They don't build on their
@@ -215,12 +230,6 @@ changes the sound was left alone.
 These are in the 2011 design and were kept on purpose. Details and measurements are in
 [`docs/known-quirks.md`](docs/known-quirks.md).
 
-- **Use 44.1 or 48 kHz.** Pitch detection is reliable there. At 96 or 192 kHz the
-  4096-point window is too short for low notes, and detection is hit and miss. The plugin
-  is stable at those rates (the 2011 version overran its buffer), but it may not trigger.
-- **110 Hz (the open A string) at 48 kHz is not detected** in our tests on synthetic plucks:
-  no voice starts. It is fine at 44.1 kHz. If a note seems to be ignored, play it again or
-  slightly differently.
 - **Octave fudge below 70 Hz.** A pitch under 70 Hz is doubled, even a genuine one.
 - **Upper partials can fool the detector**, pulling the result up an octave or more.
 - **The strongest-peak search compares a signed value against an absolute one.** Usually

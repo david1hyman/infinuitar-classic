@@ -30,11 +30,18 @@ bool readState (IBStream* state, std::array<float, classic::kNumParams>& values)
 		return false;
 	IBStreamer streamer (state, kLittleEndian);
 	int32 version = 0;
-	if (!streamer.readInt32 (version) || version != kStateVersion)
+	if (!streamer.readInt32 (version) || (version != 1 && version != kStateVersion))
 		return false;
 	std::array<float, classic::kNumParams> read {};
-	for (float& v : read)
+	for (int id = 0; id < classic::kNumParams; ++id)
 	{
+		float& v = read[id];
+		if (version == 1 && id == classic::kAttack)
+		{
+			// version 1 had no Attack Time: use its default, the 2011 attack
+			v = classic::paramInfo (classic::kAttack).defaultNormalised;
+			continue;
+		}
 		if (!streamer.readFloat (v) || !(v >= 0.0f && v <= 1.0f))
 			return false;
 	}

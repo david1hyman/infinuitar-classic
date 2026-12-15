@@ -28,6 +28,10 @@ Engine::Engine()
 	// (the sample rate is not known yet; prepare() sizes the buffers, fix 5)
 	sampleRate = 0.0;
 	size       = 0;
+	dftWindowLen = 0;
+	rmsWinLen = rmsPos = rmsSinceResum = 0;
+	rmsSumSq = 0.0;
+	attackSamples = 0.0;
 
 	//initialize counters
 	dftCounter			= 0;
@@ -56,6 +60,7 @@ Engine::Engine()
 	//(its 16 identical "Init" programs are gone; host presets replace them)
 	fBypass		= paramInfo(kBypass).defaultNormalised;
 	fTrigger	= paramInfo(kTrigger).defaultNormalised;
+	fAttack		= paramInfo(kAttack).defaultNormalised;
 	fLength		= paramInfo(kLength).defaultNormalised;
 	fHold		= paramInfo(kHold).defaultNormalised;
 	fRelease	= paramInfo(kRelease).defaultNormalised;
@@ -77,8 +82,21 @@ bool Engine::prepare(double newSampleRate)
 	sampleRate = newSampleRate;
 	size       = (long)newSampleRate;
 
+	// 2026: the FFT length follows the sample rate (see Engine.h)
+	const int aCorrInLen = (int)newSampleRate / 20;
+	int fftLen = kMinFftLen;
+	while (fftLen < aCorrInLen)
+		fftLen *= 2;
+	if (!fft_object || dftWindowLen != fftLen)
+		fft_object = std::make_unique<ClassicFFT>(fftLen);
+	dftWindowLen = fftLen;
+
+	// 2026: the input band-pass is designed for this sample rate (2011: MATLAB, 44.1 kHz only)
+	inputBandpass = butterBandpass4(kInputBandLowHz, kInputBandHighHz, newSampleRate);
+
 	//initialize buffers (fix 8: RAII containers, no new[] / delete[])
-	rmsBuffer.assign(size/10, 0.0);
+	rmsWinLen = std::max(1, (int)(newSampleRate / 100));	//this makes the window length around 10ms
+	rmsBuffer.assign(std::max<long>(size/10, rmsWinLen), 0.0);
 	windowArray.assign(dftWindowLen, 0.0);
 	aCorrVals.assign(dftWindowLen, 0.0f);	// fix 5: was size/10, too short for the 4096-point IFFT below 40960 Hz
 	dftInArray.assign(dftWindowLen, 0.0f);
@@ -110,8 +128,9 @@ void Engine::reset()
 {
 	// was resume(). It memset the AddSynthClass array; now each voice resets itself (fix 4).
 	std::fill(rmsBuffer.begin(), rmsBuffer.end(), 0.0);
-	xFilterBuffer.fill(0.0);
-	yFilterBuffer.fill(0.0);
+	rmsPos = rmsSinceResum = 0;
+	rmsSumSq = 0.0;
+	inputBandpass.clear();
 	std::fill(aCorrVals.begin(), aCorrVals.end(), 0.0f);
 	std::fill(dftInArray.begin(), dftInArray.end(), 0.0f);
 	std::fill(dftOutArray.begin(), dftOutArray.end(), 0.0f);
@@ -143,6 +162,7 @@ void Engine::setParameter(ParamId index, float value)
 	{
 		case kBypass	:	fBypass  = value;	break;
 		case kTrigger	:	fTrigger = value;	break;
+		case kAttack	:	fAttack  = value;	break;
 		case kLength	:	fLength  = value;	break;
 		case kHold		:	fHold    = value;	break;
 		case kRelease	:	fRelease = value;	break;
@@ -163,6 +183,7 @@ void Engine::updateDerived()
 	sTime		= sustainSeconds(fLength) * (int)size;
 	hold		= fHold >= .5;
 	rTime		= releaseSeconds(fRelease) * (int)size;
+	attackSamples = attackMilliseconds(fAttack) * sampleRate / 1000.0;	// 100 ms at 44.1 kHz: 4410, as 2011's fs/10
 }
 
 //------------------------------------------------------------------------
@@ -174,6 +195,7 @@ float Engine::getParameter(ParamId index) const
 	{
 		case kBypass	:	v = fBypass;	break;
 		case kTrigger	:	v = fTrigger;	break;
+		case kAttack	:	v = fAttack;	break;
 		case kLength	:	v = fLength;	break;
 		case kHold		:	v = fHold;		break;
 		case kRelease	:	v = fRelease;	break;
@@ -198,6 +220,12 @@ int Engine::activeVoiceCount() const
 double Engine::lastDetectedF0() const
 {
 	return detectedF0;
+}
+
+//------------------------------------------------------------------------
+int Engine::fftLength() const
+{
+	return dftWindowLen;
 }
 
 /*The Process method gets audio data, does something to it and then adds the result to the original data. This is done like this :
@@ -233,7 +261,6 @@ void Engine::process(const float* in, float* outL, float* outR, int numSamples)
 	double fs = sampleRate;
 	int fsInt = (int) sampleRate;
 
-	int rmsWinLen = (int)((sampleRate)/100);//this makes the window length around 10ms
 	int aCorrInLen  = fsInt/20;//this length works for signals down to ~76Hz (low E is 82.407)
 	if (aCorrInLen > dftWindowLen)
 		aCorrInLen = dftWindowLen;//fix 6: above 81920 Hz, fs/20 overflowed dftInArray
@@ -258,20 +285,33 @@ void Engine::process(const float* in, float* outL, float* outR, int numSamples)
 				Filter the input
 		 ===================================================================*/
 
-		xFiltered = iirFilter4thOrd((double)x, xFilterBuffer.data(), yFilterBuffer.data(), 1);
+		xFiltered = inputBandpass.process((double)x);	// 2011: iirFilter4thOrd(x, ..., 1), 44.1 kHz coefficients
 
 		/*===================================================================
 				Running RMS
 		 ===================================================================*/
 
-		//increment the rms buffer. buffer[0] becomes buffer [1] and so on
-		for(int rmsInd = rmsWinLen - 2; rmsInd >= 0; rmsInd--)
-			rmsBuffer[rmsInd + 1] = rmsBuffer[rmsInd];
-		rmsBuffer[0] = x;//set buffer[0] to the current input; now the buffer is full
-
-
-		//calculate RMS
-		theRmsValue = RMS(rmsBuffer.data(), rmsWinLen);
+		// 2026: the same RMS over the last rmsWinLen inputs, from a ring buffer and a running sum
+		// of squares (2011 shifted the buffer and re-summed it every sample).
+		{
+			const double oldest = rmsBuffer[rmsPos];
+			rmsBuffer[rmsPos] = x;
+			if (++rmsPos == rmsWinLen)
+				rmsPos = 0;
+			if (++rmsSinceResum >= rmsWinLen)
+			{
+				// re-sum once per window so rounding in the running sum can't build up
+				rmsSinceResum = 0;
+				rmsSumSq = 0.0;
+				for (int k = 0; k < rmsWinLen; k++)
+					rmsSumSq += rmsBuffer[k] * rmsBuffer[k];
+			}
+			else
+				rmsSumSq += (double)x * x - oldest * oldest;
+			if (rmsSumSq < 0.0)
+				rmsSumSq = 0.0;
+		}
+		theRmsValue = sqrt(rmsSumSq / (double)rmsWinLen);
 
 		if(theRmsValue > threshold) isAboveRMSThresh = true;//flip the flag;
 		else
@@ -310,7 +350,7 @@ void Engine::process(const float* in, float* outL, float* outR, int numSamples)
 			dftCounter = 0;//reset counter
 
 			//run autorcorrelation
-			fastAutoCorrelation(fft_object, dftInArray.data(), dftOutArray.data(), dftAcorrArray.data(), aCorrVals.data(), dftWindowLen);
+			fastAutoCorrelation(*fft_object, dftInArray.data(), dftOutArray.data(), dftAcorrArray.data(), aCorrVals.data(), dftWindowLen);
 
 //			dftMagArray[0] = pow(pow(dftOutArray[0],2), .5); // DC
 //			dftMagArray[dftWindowLen/2] = pow(pow(dftOutArray[dftWindowLen/2],2), .5); // Nyquist
@@ -376,7 +416,7 @@ void Engine::process(const float* in, float* outL, float* outR, int numSamples)
 				{
 					if(!voiceCounter[i])//find the first unused voice
 					{
-						voiceArray[i].initInputs(deltaPhi, amplitudeScalar, fs);//initialize voice
+						voiceArray[i].initInputs(deltaPhi, amplitudeScalar, fs, attackSamples);//initialize voice
 						voiceCounter[i] = true;//flag voice[i] as sounding
 						infinuitarCnt[i] = 0;//reset counter for voice[i]
 						releaseCounter = 1;//release counter cannot be zero at this point,

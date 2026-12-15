@@ -31,20 +31,18 @@ void AddSynthClass::reset()
 	isReleaseSet = false;
 	canRelease = false;
 	dontCheckRelease = false;
-	delta = ampScalar = doubleFs = asrScalar = 0.0;
+	delta = ampScalar = doubleFs = asrScalar = attackTime = 0.0;
 	numOfPartials = kNumPartials;
 	addSin.fill(0.0);
 	shimmerValue.fill(0.0);
 	dPhi.fill(0.0);
 	phi.fill(0.0);
 	partialScalar.fill(0.0);
-	filtInBuff.fill(0.0);
-	filtOutBuff.fill(0.0);
 	for (int i = 0; i < kNumPartials; i++)
 		addShimmer[i].reset(0x9E3779B9u * (i + 1));
 }
 
-void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double fs)
+void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double fs, double attackSamples)
 {
 	//inits
 	isReleaseSet = false;
@@ -54,10 +52,9 @@ void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double f
 	delta     = deltaPhi;
 	ampScalar = amplitudeScalar;
 	doubleFs  = fs;
+	attackTime = attackSamples >= 1.0 ? attackSamples : 1.0;	// 2026: the Attack Time control
 	numOfPartials = kNumPartials;
 	int i;
-	filtInBuff.fill(0.0);
-	filtOutBuff.fill(0.0);
 	addSin.fill(0.0);
 	double tempPartScal [12] = {1.0, 0.5, 0.25, 0.25, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1};
 	for (i = 0; i < numOfPartials; i++)
@@ -69,7 +66,10 @@ void AddSynthClass::initInputs(double deltaPhi, double amplitudeScalar, double f
 	phi.fill(0.0);
 	
 	for (i = 0; i < numOfPartials; i++) 
+	{
+		addShimmer[i].setSampleRate(fs);
 		addShimmer[i].reset(0x9E3779B9u * (i + 1));
+	}
 	
 	shimmerValue.fill(0.0);
 }
@@ -91,7 +91,7 @@ double AddSynthClass::guitGenerator(int infinuitarCounter)
 {
 	double addSound = 0;
 	int infCounter = infinuitarCounter;
-	double attackTime = doubleFs / 10.0;//sets the length of the attack
+	// attackTime (samples) is set per note by initInputs; 2011 fixed it at doubleFs / 10.0
 	int i = 0;
 	
 	//lower partials have no shimmer
@@ -186,7 +186,7 @@ double AddSynthClass::guitGenerator(int infinuitarCounter)
 	{
 		addSound = addSound + ((addSin[i] + shimmerValue[i]) * asrScalar * partialScalar[i]);
 	}
-//	addSound = iirFilter4thOrd(addSound, filtInBuff, filtOutBuff, 3);
+//	addSound = iirFilter4thOrd(addSound, filtInBuff, filtOutBuff, 3);	(2011 experiment; buffers removed)
 	return addSound * 0.6;
 }
 

@@ -3,7 +3,7 @@
  *  INFINUITAR Classic
  *
  *  Parameter names, labels and display text, from INFINUITAR::getParameterName,
- *  getParameterLabel and getParameterDisplay (2011).
+ *  getParameterLabel and getParameterDisplay (2011). Attack Time is new (2026).
  *
  *  Copyright (c) 2011, 2026 David Hyman
  *  SPDX-License-Identifier: MIT
@@ -23,6 +23,7 @@ const ParamInfo kParamInfo[kNumParams] = {
 	// name				units	default	stepCount
 	{ "Bypass",			"",		1.0f,	1 },
 	{ "Trigger Level",	"dB",	0.1f,	0 },
+	{ "Attack Time",	"ms",	0.540696f,	0 },	// 5000^0.540696 = 100.0 ms, the 2011 attack
 	{ "Sustain Time",	"secs",	0.3f,	0 },	// "Sustian Time" in 2011
 	{ "Hold On/Off",	"",		0.0f,	1 },
 	{ "Release Time",	"secs",	0.3f,	0 },
@@ -68,6 +69,7 @@ std::string trim(const std::string& text)
 // Unit text a user may type after a number (any case), per kind of parameter. nullptr-terminated.
 const char* const kDBUnits[] = { "dB", nullptr };
 const char* const kSecsUnits[] = { "secs", "sec", "s", nullptr };
+const char* const kMsUnits[] = { "ms", nullptr };
 
 bool equalsIgnoreCase(const std::string& a, const char* b)
 {
@@ -138,6 +140,25 @@ bool string2secs(const std::string& text, float scale, int (*toSeconds)(float), 
 	return true;
 }
 
+// Milliseconds -> the normalised value whose attackMilliseconds() is round(ms).
+bool string2ms(const std::string& text, float& normalisedOut)
+{
+	double ms;
+	if (!parseNumber(text, kMsUnits, ms))
+		return false;
+	if (ms < 1.0) ms = 1.0;
+	if (ms > kAttackMaxMs) ms = kAttackMaxMs;
+	const int want = (int)std::lround(ms);
+	float v = clamp01((float)(std::log((double)want) / std::log((double)kAttackMaxMs)));
+	// float rounding can land a hair off; step until the display reads back what was typed
+	for (int k = 0; k < 64 && attackMilliseconds(v) < want && v < 1.0f; k++)
+		v = std::nextafter(v, 1.0f);
+	for (int k = 0; k < 64 && attackMilliseconds(v) > want && v > 0.0f; k++)
+		v = std::nextafter(v, 0.0f);
+	normalisedOut = v;
+	return true;
+}
+
 bool string2list(const std::string& text, const char* zero, const char* one, float& normalisedOut)
 {
 	const std::string t = trim(text);
@@ -179,12 +200,22 @@ int releaseSeconds(float fRelease)
 	return (int)fRelease;
 }
 
+int attackMilliseconds(float fAttack)
+{
+	const double ms = std::pow((double)kAttackMaxMs, (double)clamp01(fAttack));
+	const long r = std::lround(ms);
+	if (r < 1) return 1;
+	if (r > kAttackMaxMs) return kAttackMaxMs;
+	return (int)r;
+}
+
 std::string paramToString(ParamId id, float v)
 {
 	switch (id)
 	{
 		case kBypass	:	return v < .5 ? "Bypassed" : "Engaged";
 		case kTrigger	:	return dB2string(triggerThreshold(v));
+		case kAttack	:	return int2string(attackMilliseconds(v));
 		case kLength	:	return int2string(sustainSeconds(v));
 		case kHold		:	return v < .5 ? "release" : "hold";
 		case kRelease	:	return int2string(releaseSeconds(v));
@@ -200,6 +231,7 @@ bool paramFromString(ParamId id, const std::string& text, float& normalisedOut)
 	{
 		case kBypass	:	return string2list(text, "Bypassed", "Engaged", normalisedOut);
 		case kTrigger	:	return string2dB(text, normalisedOut);
+		case kAttack	:	return string2ms(text, normalisedOut);
 		case kLength	:	return string2secs(text, 30.0f, sustainSeconds, normalisedOut);
 		case kHold		:	return string2list(text, "release", "hold", normalisedOut);
 		case kRelease	:	return string2secs(text, 10.0f, releaseSeconds, normalisedOut);

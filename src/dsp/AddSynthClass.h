@@ -19,7 +19,8 @@ class AddSynthClass
 {
 public:
 	AddSynthClass();
-	void	initInputs(double deltaPhi, double amplitudeScalar, double fs);
+	// attackSamples: the attack length, latched for this note (2026: was always fs/10, 100 ms).
+	void	initInputs(double deltaPhi, double amplitudeScalar, double fs, double attackSamples);
 	double	guitGenerator(int infinuitarCounter);
 	
 	void	setSustainLength(int infinuitarLen);
@@ -47,7 +48,7 @@ protected:
 	bool isReleaseSet;
 	bool canRelease;
 	bool dontCheckRelease;
-	double delta, ampScalar, doubleFs, asrScalar;
+	double delta, ampScalar, doubleFs, asrScalar, attackTime;
 	
 	int numOfPartials;
 	std::array<double, kNumPartials> addSin;
@@ -55,8 +56,6 @@ protected:
 	std::array<double, kNumPartials> dPhi;
 	std::array<double, kNumPartials> phi;
 	std::array<double, kNumPartials> partialScalar;
-	std::array<double, 10> filtInBuff;
-	std::array<double, 10> filtOutBuff;
 	std::array<ShimmerClass, kNumPartials> addShimmer;
 };
 

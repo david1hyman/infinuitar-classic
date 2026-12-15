@@ -17,7 +17,7 @@ namespace infinuitar {
 
 namespace {
 
-// One of the 7 parameters. Names, units, defaults and text come from classic::Params, so the
+// One of the 8 parameters (the 2011 seven plus Attack Time). Names, units, defaults and text come from classic::Params, so the
 // host shows the 2011 display strings. VST3 parameter IDs equal the classic::ParamId values.
 class ClassicParameter : public Parameter
 {

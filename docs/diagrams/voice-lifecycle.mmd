@@ -4,7 +4,7 @@
 stateDiagram-v2
     [*] --> Idle
     Idle --> Attack: pitch detected,<br/>voice free
-    Attack --> Sustain: after 100 ms
+    Attack --> Sustain: after Attack Time
     Sustain --> Release: Sustain Time reached,<br/>Hold off
     Sustain --> Hold: Sustain Time reached,<br/>Hold on
     Hold --> Release: Hold switched off

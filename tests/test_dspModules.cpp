@@ -71,8 +71,16 @@ TEST_CASE("dspModules: fast autocorrelation peak lag matches naive", "[dspModule
         naiveIn[n] = s;
     }
     autoCorrelation(naiveIn.data(), naiveVals.data(), L);
-    ClassicFFT fft;
+    ClassicFFT fft(N);
     fastAutoCorrelation(fft, in.data(), spec.data(), acorrSpec.data(), fastVals.data(), N);
+
+    // 2026: a true power spectrum, so for lags where the 4096-point FFT doesn't wrap the result
+    // is the autocorrelation itself (2011's 2ab term made it only peak in the same place).
+    for (int lag = 0; lag < N - L; lag += 37)
+    {
+        CAPTURE(lag);
+        REQUIRE_THAT(fastVals[lag] / fastVals[0], WithinAbs(naiveVals[lag] / naiveVals[0], 1e-4));
+    }
 
     std::vector<double> fastD(fastVals.begin(), fastVals.end());
     int naiveLag = firstPeakLag(naiveVals.data(), L);
@@ -130,8 +138,105 @@ TEST_CASE("dspModules: fastAutoCorrelation reuses one FFT object", "[dspModules]
     const int N = 4096;
     std::vector<float> in(N, 0.0f), spec(N), acorr(N), outA(N), outB(N);
     for (int n = 0; n < 1000; ++n) in[n] = (float)std::sin(2.0 * kPi * 220.0 * n / 44100.0);
-    ClassicFFT fft;
+    ClassicFFT fft(N);
     fastAutoCorrelation(fft, in.data(), spec.data(), acorr.data(), outA.data(), N);
     fastAutoCorrelation(fft, in.data(), spec.data(), acorr.data(), outB.data(), N);
     REQUIRE(outA == outB);
+}
+
+namespace {
+// Multiplies the two biquads out into one 4th-order filter: b[0..4], a[0..4] with a[0] = 1.
+void expand(const Filter4& f, double b[5], double a[5])
+{
+    const Biquad& p = f.s[0];
+    const Biquad& q = f.s[1];
+    const double pb[3] = { p.b0, p.b1, p.b2 }, pa[3] = { 1.0, p.a1, p.a2 };
+    const double qb[3] = { q.b0, q.b1, q.b2 }, qa[3] = { 1.0, q.a1, q.a2 };
+    for (int k = 0; k < 5; ++k) { b[k] = 0.0; a[k] = 0.0; }
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+        {
+            b[i + j] += pb[i] * qb[j];
+            a[i + j] += pa[i] * qa[j];
+        }
+}
+
+double gainAt(const Filter4& f, double hz, double fs)
+{
+    // magnitude of a long sine's steady state, measured over its last second
+    Filter4 g = f;
+    g.clear();
+    const int n = (int)(fs * 4.0);
+    double peak = 0.0;
+    for (int i = 0; i < n; ++i)
+    {
+        const double y = g.process(std::sin(2.0 * kPi * hz * i / fs));
+        if (i > n - (int)fs)
+            peak = std::fmax(peak, std::fabs(y));
+    }
+    return peak;
+}
+} // namespace
+
+TEST_CASE("dspModules: designed filters at 44.1 kHz are 2011's MATLAB filters", "[dspModules]")
+{
+    // The coefficients iirFilter4thOrd hard-codes (MATLAB butter, 44.1 kHz).
+    struct Ref { const char* name; Filter4 f; double b[5]; double a[5]; };
+    const Ref refs[] = {
+        { "band-pass 55-2205 Hz", butterBandpass4(kInputBandLowHz, kInputBandHighHz, 44100.0),
+          { 0.019182772074501, 0.0, -0.038365544149002, 0.0, 0.019182772074501 },
+          { 1.0, -3.567334806122046, 4.784054790093675, -2.865221266792221, 0.648506259767516 } },
+        { "low-pass 22 Hz", butterLowpass4(kShimmerLowpassHz, 44100.0),
+          { 0.0000000000060632124321280, 0.0000000000242528497285122, 0.0000000000363792745927682,
+            0.0000000000242528497285122, 0.0000000000060632124321280 },
+          { 1.0, -3.991790624414473, 5.975405553386736, -3.975439152644421, 0.991824223769169 } },
+    };
+    for (const Ref& r : refs)
+    {
+        CAPTURE(r.name);
+        double b[5], a[5];
+        expand(r.f, b, a);
+        for (int k = 0; k < 5; ++k)
+        {
+            CAPTURE(k, a[k], r.a[k], b[k], r.b[k]);
+            REQUIRE_THAT(a[k], WithinAbs(r.a[k], 1e-9));
+            // numerators to 1e-4 relative (0.001 dB of gain): MATLAB's own 22 Hz numerator is
+            // only good to about 1e-5, the precision problem the two biquads avoid
+            REQUIRE_THAT(b[k], WithinAbs(r.b[k], 1e-4 * std::fabs(r.b[0]) + 1e-20));
+        }
+    }
+}
+
+TEST_CASE("dspModules: designed filters keep their corners at any sample rate", "[dspModules]")
+{
+    const double minus3dB = std::sqrt(0.5);
+    for (double fs : { 22050.0, 44100.0, 48000.0, 96000.0, 192000.0 })
+    {
+        CAPTURE(fs);
+        const Filter4 bp = butterBandpass4(kInputBandLowHz, kInputBandHighHz, fs);
+        REQUIRE_THAT(gainAt(bp, std::sqrt(kInputBandLowHz * kInputBandHighHz), fs), WithinAbs(1.0, 0.01));
+        REQUIRE_THAT(gainAt(bp, kInputBandLowHz, fs), WithinAbs(minus3dB, 0.01));
+        REQUIRE_THAT(gainAt(bp, kInputBandHighHz, fs), WithinAbs(minus3dB, 0.01));
+        REQUIRE(gainAt(bp, std::min(10000.0, fs * 0.4), fs) < 0.25);	// two octaves up and more
+
+        const Filter4 lp = butterLowpass4(kShimmerLowpassHz, fs);
+        REQUIRE_THAT(gainAt(lp, 2.0, fs), WithinAbs(1.0, 0.01));
+        REQUIRE_THAT(gainAt(lp, kShimmerLowpassHz, fs), WithinAbs(minus3dB, 0.01));
+        REQUIRE(gainAt(lp, 200.0, fs) < 1e-3);
+    }
+}
+
+TEST_CASE("dspModules: the 22 Hz low-pass is stable at the highest sample rate", "[dspModules]")
+{
+    // Its poles sit closest to z = 1 here; two biquads keep it accurate.
+    Filter4 lp = butterLowpass4(kShimmerLowpassHz, 1536000.0);
+    double y = 0.0, sum = 0.0;
+    for (int n = 0; n < 1536000 * 2; ++n)
+    {
+        y = lp.process(n == 0 ? 1.0 : 0.0);
+        REQUIRE(std::isfinite(y));
+        sum += y;
+    }
+    REQUIRE(std::fabs(y) < 1e-9);			// the impulse response has died away
+    REQUIRE_THAT(sum, WithinAbs(1.0, 1e-3));	// unity gain at DC
 }

@@ -14,50 +14,25 @@ It is simple and it works well on single plucked notes. These are its limits.
 
 ### Measured on synthetic guitar notes
 
-We plucked six open-string-ish notes (a sum of six decaying harmonics) at the
-two supported sample rates. Detected pitch:
+We plucked six open-string-ish notes (a sum of six decaying harmonics) at eight
+sample rates. Detected pitch:
 
-| Note (Hz) | 44.1 kHz | 48 kHz |
-|-----------|----------|--------|
-| 82.41     | 82.12    | 81.77  |
-| 110.00    | 109.98   | **none** |
-| 146.83    | 146.51   | 147.24 |
-| 196.00    | 195.13   | 195.92 |
-| 246.94    | 246.37   | 246.15 |
-| 329.63    | 329.10   | 328.77 |
+| Note (Hz) | 22.05 kHz | 32 kHz | 44.1 kHz | 48 kHz | 88.2 kHz | 96 kHz | 176.4 kHz | 192 kHz |
+|-----------|-----------|--------|----------|--------|----------|--------|-----------|---------|
+| 82.41     | 82.58     | 82.69  | 82.58    | 82.62  | 82.58    | 82.62  | 82.62     | 82.62   |
+| 110.00    | 110.25    | 110.34 | 110.25   | 110.09 | 110.11   | 110.22 | 110.18    | 110.15  |
+| 146.83    | 147.00    | 146.79 | 147.00   | 146.79 | 147.00   | 147.01 | 147.00    | 147.01  |
+| 196.00    | 196.88    | 196.32 | 196.00   | 195.92 | 196.00   | 196.32 | 196.22    | 196.12  |
+| 246.94    | 247.75    | 246.15 | 247.75   | 247.42 | 247.06   | 247.42 | 247.06    | 247.10  |
+| 329.63    | 329.10    | 329.90 | 329.10   | 328.77 | 330.34   | 329.90 | 329.72    | 329.90  |
 
-Everything is within about 1% (peak positions are whole samples, so the pitch
-is quantised), except one case.
+Everything is within about 0.5%. Peak positions are whole samples, so the pitch
+is quantised: a little coarser at low sample rates, finer at high ones.
 
-**110 Hz at 48 kHz is not detected at all.** The detector reports no pitch, so
-no synth voices start. Likely cause: after the first zero crossing the peak
-picker looks for a value above 0.6 of the main peak. With only ~5 periods in
-the 50 ms window, the first repeat peak of the autocorrelation can fall short of
-that bar, so the search runs off the end of the buffer. A different note or
-sample rate shifts the numbers enough to dodge it, which is why 110 Hz at
-44.1 kHz is fine. If a note seems to be ignored, play it again or slightly
-differently.
-
-### Reliable only at 44.1 and 48 kHz
-
-The FFT window is fixed at 4096 samples. At 44.1/48 kHz the detector needs
-about 2200 to 2400 of them. At 96 or 192 kHz, 50 ms would be 4800 or 9600
-samples, so the window is clamped to 4096 (43 ms at 96 kHz, 21 ms at 192 kHz).
-That is too short to see two periods of a low note. The plugin is stable at
-these rates (the 2011 version overran its buffer), but it may not trigger, and
-when it does the result can be off. What we measured:
-
-| Note (Hz) | 96 kHz | 192 kHz |
-|-----------|--------|---------|
-| 82.41     | 83.12  | none    |
-| 110.00    | 110.09 | none    |
-| 146.83    | none   | 146.90  |
-| 196.00    | none   | 197.53  |
-| 246.94    | none   | 247.42  |
-| 329.63    | 327.65 | none    |
-
-So it is hit and miss, not simply "low notes fail". If you work at a high
-sample rate, run the plugin at 44.1 or 48 kHz.
+Before the 2026 sample-rate changes (see `CHANGES-FROM-ORIGINAL.md`, rows A2–A4)
+this table had holes. 110 Hz at 48 kHz was never detected, and at 96 and
+192 kHz most notes were missed, because the 4096-point FFT was too short and the
+2011 autocorrelation depended on where in the waveform the 50 ms window began.
 
 ### Other detector oddities (kept as-is)
 
@@ -69,12 +44,6 @@ sample rate, run the plugin at 44.1 or 48 kHz.
   occasionally picks a different peak than you would expect.
 - **Upper partials can fool it.** The detected pitch is not checked against
   aliasing, so a strong upper partial can pull the result up an octave or more.
-- **The FFT autocorrelation is not a true power spectrum.** The original's
-  `fastAutoCorrelation` builds the imaginary part of each bin with a `2ab`
-  term, which is not what a textbook power spectrum does. In practice the
-  peak lag still matches a naive time-domain autocorrelation (lag 401 for a
-  110 Hz sawtooth at 44.1 kHz), so pitch results are fine. It is a
-  curiosity, not a bug.
 
 ## Voices and timing
 
@@ -85,6 +54,3 @@ sample rate, run the plugin at 44.1 or 48 kHz.
   practice.
 - **Mono only.** The plugin processes a single input channel and
   feeds the same synth output to both sides.
-- **RMS cost.** The level meter shifts its buffer on every sample, about 441
-  operations per sample at 44.1 kHz. It is cheap enough that it was not worth
-  changing.

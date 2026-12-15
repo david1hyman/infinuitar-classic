@@ -256,6 +256,74 @@ TEST_CASE("engine: engine survives sample-rate changes", "[engine]")
     }
 }
 
+namespace {
+// RMS of the synth path (dry level off) over [from, to) seconds.
+double synthRms(Engine& e, double fs, double from, double to, double total = 3.0)
+{
+    e.setParameter(kGuitAmp, 0.0f);
+    const Out o = runEngine(e, pluckThenSilence(total, fs));
+    double sumSq = 0.0;
+    for (std::size_t n = at(from, fs); n < at(to, fs); ++n)
+        sumSq += static_cast<double>(o.L[n]) * o.L[n];
+    return std::sqrt(sumSq / static_cast<double>(at(to, fs) - at(from, fs)));
+}
+} // namespace
+
+TEST_CASE("engine: Attack Time sets how long a voice takes to reach full level", "[engine]")
+{
+    // The pluck is detected about 50 ms in; with the dry path off, the output is the voice.
+    auto level = [](float attack, double from, double to) {
+        Engine e;
+        e.prepare(kFs);
+        e.setParameter(kAttack, attack);
+        e.setParameter(kLength, 0.2f);	// 6 s sustain: no release inside the window
+        return synthRms(e, kFs, from, to);
+    };
+    float twoSeconds = 0.0f;
+    REQUIRE(paramFromString(kAttack, "2000", twoSeconds));
+    const float defaultAttack = paramInfo(kAttack).defaultNormalised;
+
+    const double fullLevel = level(defaultAttack, 2.0, 2.5);	// 100 ms attack long finished
+    REQUIRE(fullLevel > 1e-3);
+    // after ~0.45 s of a 2 s attack: roughly a fifth of full level; after 2.5 s: full
+    const double early = level(twoSeconds, 0.45, 0.55);
+    INFO("full " << fullLevel << ", early " << early);
+    REQUIRE(early < 0.4 * fullLevel);
+    REQUIRE(early > 0.05 * fullLevel);
+    REQUIRE(std::fabs(level(twoSeconds, 2.6, 2.9) / fullLevel - 1.0) < 0.2);
+    // the default attack is at full level by 0.45 s
+    REQUIRE(std::fabs(level(defaultAttack, 0.45, 0.55) / fullLevel - 1.0) < 0.2);
+}
+
+TEST_CASE("engine: the default Attack Time sounds like 2011's fixed 100 ms", "[engine]")
+{
+    // Same seeded voices, same pluck: setting the default explicitly changes nothing.
+    Engine a, b;
+    a.prepare(kFs);
+    b.prepare(kFs);
+    b.setParameter(kAttack, paramInfo(kAttack).defaultNormalised);
+    const std::vector<float> in = pluckThenSilence(1.0);
+    REQUIRE(runEngine(a, in).L == runEngine(b, in).L);
+}
+
+TEST_CASE("engine: a voice sounds the same at any sample rate", "[engine]")
+{
+    // Sustain level, from 1 to 2 s, with the dry path off: within 1 dB of 44.1 kHz.
+    Engine ref;
+    ref.prepare(kFs);
+    const double refRms = synthRms(ref, kFs, 1.0, 2.0);
+    REQUIRE(refRms > 1e-3);
+    for (double fs : { 22050.0, 48000.0, 88200.0, 96000.0, 192000.0 })
+    {
+        CAPTURE(fs);
+        Engine e;
+        e.prepare(fs);
+        const double rms = synthRms(e, fs, 1.0, 2.0);
+        INFO("rms " << rms << " vs " << refRms << " at 44.1 kHz");
+        REQUIRE(std::fabs(20.0 * std::log10(rms / refRms)) < 1.0);
+    }
+}
+
 TEST_CASE("engine: DC and square input stay finite", "[engine]")
 {
     SECTION("DC")

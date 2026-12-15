@@ -12,6 +12,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <vector>
 
 #include "AddSynthClass.h"
@@ -24,7 +25,7 @@ class Engine
 {
 public:
 	static constexpr int kNumVoices = 30;
-	static constexpr int kFftLen = 4096;
+	static constexpr int kMinFftLen = 4096;	// 2011's fixed length; also the minimum now
 	static constexpr double kMaxSampleRate = 1536000.0;	// 8 x 192 kHz
 
 	Engine();										// allocates nothing sample-rate dependent
@@ -41,6 +42,7 @@ public:
 
 	int activeVoiceCount() const;
 	double lastDetectedF0() const;					// 0 until the first detection (and after reset)
+	int fftLength() const;							// the detector's FFT length (0 before prepare)
 
 	Engine(const Engine&) = delete;
 	Engine& operator=(const Engine&) = delete;
@@ -48,14 +50,22 @@ public:
 private:
 	void updateDerived();
 
-	static constexpr int dftWindowLen = kFftLen;
 	static constexpr int numOfVoices  = kNumVoices;
+
+	// 2026: the FFT covers the 50 ms analysis window at any sample rate: the smallest power of two
+	// >= fs/20, but never under 4096 (2011's fixed length, so 44.1 and 48 kHz are unchanged).
+	int dftWindowLen;
 
 	std::array<AddSynthClass, kNumVoices> voiceArray;
 
-	std::vector<double> rmsBuffer;		// fs/10
-	std::array<double, 10> xFilterBuffer;
-	std::array<double, 10> yFilterBuffer;
+	// 2026: a ring buffer with a running sum of squares. 2011 shifted the whole fs/100 window
+	// and re-summed it every sample, so the cost grew with the square of the sample rate.
+	std::vector<double> rmsBuffer;		// fs/10 long; the window is the first fs/100
+	int    rmsWinLen;
+	int    rmsPos;
+	int    rmsSinceResum;
+	double rmsSumSq;
+	Filter4 inputBandpass;				// 2026: 55-2205 Hz designed for fs (2011: 44.1 kHz only)
 	std::vector<double> windowArray;	// dftWindowLen (only used by a commented-out experiment)
 	std::vector<float> aCorrVals;		// dftWindowLen (fs/10 in 2011, overflowed below 40960 Hz)
 	std::vector<float> dftInArray;		// dftWindowLen
@@ -67,6 +77,7 @@ private:
 
 	// parameters, normalised, as the host set them
 	float fTrigger;
+	float fAttack;
 	float fLength;
 	float fHold;
 	float fRelease;
@@ -78,6 +89,7 @@ private:
 	float threshold;
 	int   sTime;
 	int   rTime;
+	double attackSamples;
 	bool  hold;
 	bool  isBypassed;
 
@@ -99,7 +111,7 @@ private:
 	bool isAboveRMSThresh;
 	bool fundamentalFound;
 
-	ClassicFFT fft_object;
+	std::unique_ptr<ClassicFFT> fft_object;	// made in prepare() at dftWindowLen points
 };
 
 } // namespace classic
