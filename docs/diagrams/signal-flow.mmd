@@ -2,36 +2,34 @@
 %% SPDX-License-Identifier: MIT
 %% Rendered to signal-flow-{light,dark}.svg by scripts/render-diagrams.sh
 flowchart TB
-    IN(["Guitar in<br/>(stereo summed to mono)"])
+    IN(["Guitar in"])
 
     subgraph detect ["Pitch detection: once per note"]
         direction TB
-        RMS["RMS gate<br/>10 ms window<br/>vs. Trigger Level"]
-        BP["Bandpass 55–2205 Hz<br/>4th-order IIR<br/>designed for fs"]
-        CAP["Capture 50 ms<br/>zero-pad to FFT length"]
-        AC["FFT autocorrelation<br/>4096 points at 44.1/48 kHz,<br/>8192 at 96, 16384 at 192"]
-        PK["Peak pick<br/>main peak → next peak"]
-        F0["f0 = fs / lag<br/>doubled below 70 Hz"]
-        RMS -- "above" --> CAP
+        RMS["RMS gate"]
+        BP["Bandpass"]
+        CAP["Capture 50 ms"]
+        AC["FFT autocorrelation"]
+        PK["Peak pick → f0"]
+        RMS -- "above Trigger Level" --> CAP
         BP --> CAP
-        CAP --> AC --> PK --> F0
+        CAP --> AC --> PK
     end
 
-    subgraph synth ["Synthesis: every sample"]
+    subgraph synth ["Synthesis"]
         direction TB
-        ALLOC["Voice allocator<br/>first free of 30"]
-        V["Voice ×30<br/>8 partials + shimmer<br/>Attack Time, Sustain,<br/>Hold, Release"]
-        DC["DC blocker ~5 Hz<br/>(added in 2026)"]
-        AM["AM chorus<br/>0.8 Hz + 1 Hz, depth 0.07"]
-        ALLOC --> V --> DC --> AM
+        V["Voices ×30"]
+        DC["DC blocker"]
+        AM["AM chorus"]
+        V --> DC --> AM
     end
 
     MIX(("+"))
-    OUT(["Out L / Out R (identical)"])
+    OUT(["Out L / R"])
 
     IN --> RMS
     IN --> BP
-    F0 -- "f0, level" --> ALLOC
+    PK -- "f0, level" --> V
     AM --> MIX
-    IN -- "× Guitar Level (dry)" --> MIX
+    IN -- "× Guitar Level" --> MIX
     MIX -- "× Output Level" --> OUT
