@@ -16,6 +16,10 @@ Steinberg's, copied unchanged from the VST3 SDK's `doc/artwork/` and used as its
 | FFTReal, by Laurent de Soras | as used in 2011 (`src/dsp/ffft`) | WTFPL v2 | FFT in the pitch detector |
 | [Catch2](https://github.com/catchorg/Catch2) | v3 (fetched at build time) | BSL-1.0 | Unit tests only; not in the plug-in binaries |
 
+The Audio Unit is built from the SDK's `public.sdk/source/vst/auwrapper/auwrapper.mm` with one
+change, made at build time by `src/plugin/CMakeLists.txt`: it reports that there is no custom
+Cocoa view. The submodule itself is unmodified.
+
 ## Steinberg VST3 SDK (MIT)
 
 ```

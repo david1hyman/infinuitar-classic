@@ -76,6 +76,49 @@ if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)
     set_target_properties(InfinuitarClassic_AU PROPERTIES CXX_STANDARD 23)
     # The component's own Contents/Resources (beside the embedded plugin.vst3).
     smtg_target_add_plugin_resources(InfinuitarClassic_AU RESOURCES ${INFINUITAR_LICENSE_FILES})
+
+    # No custom AU view. The SDK's AU wrapper always advertises kAudioUnitProperty_CocoaUI, and when
+    # the VST3 controller has no editor (ours has none: hosts show generic controls) its Cocoa view
+    # class crashes while cleaning up (aucocoaview.mm calls [self dealloc] on a failed init).
+    # Ableton Live asks for that view as soon as the AU is loaded. So the wrapper is compiled from
+    # a copy of auwrapper.mm that reports the property as unsupported, as an AU without a custom
+    # view should. The two edits are checked here: if the SDK changes, configuration stops.
+    get_target_property(INFINUITAR_AU_SOURCES InfinuitarClassic_AU SOURCES)
+    set(INFINUITAR_AUWRAPPER_SRC "")
+    foreach(src IN LISTS INFINUITAR_AU_SOURCES)
+        if(src MATCHES "/auwrapper/auwrapper\\.mm$")
+            set(INFINUITAR_AUWRAPPER_SRC "${src}")
+        endif()
+    endforeach()
+    if(NOT INFINUITAR_AUWRAPPER_SRC)
+        message(FATAL_ERROR "auwrapper.mm not found in InfinuitarClassic_AU's sources")
+    endif()
+    file(READ "${INFINUITAR_AUWRAPPER_SRC}" INFINUITAR_AUWRAPPER_TEXT)
+    # (SDK text, replacement) pairs; CMake turns the \n and \t into newlines and tabs. Plain
+    # variables, not a list: the C++ text has semicolons.
+    set(INFINUITAR_FROM_1 "outDataSize = sizeof (AudioUnitCocoaViewInfo);\n\t\t\treturn noErr;")	# GetPropertyInfo
+    set(INFINUITAR_TO_1 "return kAudioUnitErr_InvalidProperty; // INFINUITAR Classic: no custom view")
+    set(INFINUITAR_FROM_2 "case kAudioUnitProperty_CocoaUI:\n\t\t{\n\t\t\tAutoreleasePool ap;")	# GetProperty
+    set(INFINUITAR_TO_2 "case kAudioUnitProperty_CocoaUI:\n\t\t{\n\t\t\tif (true) return kAudioUnitErr_InvalidProperty; // INFINUITAR Classic: no custom view\n\t\t\tAutoreleasePool ap;")
+    foreach(i 1 2)
+        string(FIND "${INFINUITAR_AUWRAPPER_TEXT}" "${INFINUITAR_FROM_${i}}" pos)
+        if(pos EQUAL -1)
+            message(FATAL_ERROR "auwrapper.mm changed: cannot apply no-custom-view edit ${i}")
+        endif()
+        string(REPLACE "${INFINUITAR_FROM_${i}}" "${INFINUITAR_TO_${i}}"
+            INFINUITAR_AUWRAPPER_TEXT "${INFINUITAR_AUWRAPPER_TEXT}")
+    endforeach()
+    # Written to a scratch file, then copied with COPYONLY: no @VAR@ substitution, and the copy is
+    # only touched when its content changes, so reconfiguring doesn't force a rebuild.
+    set(INFINUITAR_AUWRAPPER_COPY "${CMAKE_CURRENT_BINARY_DIR}/au/auwrapper.mm")
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/au/auwrapper.mm.new" "${INFINUITAR_AUWRAPPER_TEXT}")
+    configure_file("${CMAKE_CURRENT_BINARY_DIR}/au/auwrapper.mm.new" "${INFINUITAR_AUWRAPPER_COPY}" COPYONLY)
+    list(TRANSFORM INFINUITAR_AU_SOURCES REPLACE ".*/auwrapper/auwrapper\\.mm$" "${INFINUITAR_AUWRAPPER_COPY}")
+    set_property(TARGET InfinuitarClassic_AU PROPERTY SOURCES ${INFINUITAR_AU_SOURCES})
+    get_filename_component(INFINUITAR_AUWRAPPER_DIR "${INFINUITAR_AUWRAPPER_SRC}" DIRECTORY)
+    # its quoted includes ("auwrapper.h", "aucocoaview.h", ...) are beside the original
+    target_include_directories(InfinuitarClassic_AU PRIVATE "${INFINUITAR_AUWRAPPER_DIR}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${INFINUITAR_AUWRAPPER_SRC}")
 elseif(SMTG_MAC)
     message(WARNING "AUv2 target InfinuitarClassic_AU needs the Xcode generator (use the macos-* presets).")
 endif()

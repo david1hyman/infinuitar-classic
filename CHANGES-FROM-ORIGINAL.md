@@ -20,6 +20,7 @@ INFINUITAR Classic is the 2011 VST2 plug-in, ported to VST3 and AUv2. The DSP is
 | — | The 16 identical "Init" programs are gone. | Host presets do this job. |
 | — | The Sustain parameter is named "Sustain Time" (was "Sustian Time"). | Typo. |
 | — | Besides mono in, the plug-in accepts a stereo input, summed to mono (`(L + R) / 2`). The Audio Unit declares 2-in/2-out as well as 1-in/2-out. | Ableton Live only hosts Audio Unit effects as stereo in, stereo out, so the mono-in AU failed to initialize there ("not compatible with Live"). |
+| — | The Audio Unit reports no custom view (`kAudioUnitProperty_CocoaUI` unsupported), so hosts show their generic controls, as they do for the VST3. The AU wrapper is built from a copy of the VST3 SDK's `auwrapper.mm` with that two-line change, applied and checked in `src/plugin/CMakeLists.txt`. | The SDK's wrapper always offers a Cocoa view. With no VST3 editor (this plug-in has none) its view class crashed the host while cleaning up, and Live asks for the view as soon as the AU is added to a track. |
 | — | Parameter values are formatted by the plug-in itself (dB with two decimals) instead of the VST 2.4 SDK's `dB2string`/`int2string`. | That SDK isn't used any more. |
 
 ## 2026 additions
