@@ -9,16 +9,16 @@
 
 **INFINUITAR: infinite guitar sustain.**
 
-INFINUITAR is my [thesis](davidhyman.dev/infinuitar/infinuitar-thesis-2011.pdf) for my Music Technology master's degree from Tulane University.
-The original version was a VST2 audio effect. I've updated it to VST3 and AUv2 for MacOS and VST3 for Linux.
+INFINUITAR is my [thesis](https://davidhyman.dev/infinuitar/infinuitar-thesis-2011.pdf) for my Music Technology master's degree from Tulane University.
+The original version was a VST2 audio effect. I've updated it to VST3 and AUv2 for macOS and VST3 for Linux.
 Otherwise what you see here is the original code, made stable and buildable on today's audio plugin stacks.
 
 The future of INFINUITAR is here: https://infinuitar.com/
 
 ## What it does
 
-Play a note. INFINUITAR detects its pitch and synthesizes a voice at that pitch, 
-runs it through an ASR envelop optionally holding __infinitely__ at the S or R stage.
+Play a note. INFINUITAR detects its pitch and synthesizes a voice at that pitch,
+runs it through an ASR envelope optionally holding __infinitely__ at the S or R stage.
 Your dry guitar passes through underneath. Up to 30 voices can sound at once.
 
 ## How it works
