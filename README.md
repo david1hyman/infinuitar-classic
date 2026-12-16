@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lockup-wide-on-dark.svg">
-    <img src="docs/assets/lockup-wide-on-light.svg" alt="INFINUITAR logo: an infinity sign drawn from vibrating strings, next to the word INFINUITAR" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/lockup-wide-on-dark-subdiv.svg">
+    <img src="docs/assets/lockup-wide-on-light-subdiv.svg" alt="INFINUITAR logo: an infinity sign drawn from vibrating strings, animated, next to the word INFINUITAR" width="520">
   </picture>
 </p>
 
